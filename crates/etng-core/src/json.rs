@@ -164,6 +164,9 @@ impl<W: Write> Emitter<W> {
     }
 
     fn tag_value(&self, tag: &Tag) -> String {
+        if let Value::Array(items) = &tag.value {
+            return self.json_array(items);
+        }
         if let Value::Bytes(bytes) = &tag.value {
             if self.opts.binary {
                 return json_string(&format!("base64:{}", crate::base64::encode(bytes)));
@@ -202,6 +205,39 @@ impl<W: Write> Emitter<W> {
                 }
             }
             Value::Bytes(_) => unreachable!("binary values return before the scalar match"),
+            Value::Array(_) => unreachable!("array values return before the scalar match"),
+        }
+    }
+
+    fn json_array(&self, items: &[Value]) -> String {
+        let values = items
+            .iter()
+            .map(|value| self.json_scalar(value))
+            .collect::<Vec<_>>();
+        format!("[{}]", values.join(","))
+    }
+
+    fn json_scalar(&self, value: &Value) -> String {
+        match value {
+            Value::Str(text) => json_string(text),
+            Value::Int(value) => value.to_string(),
+            Value::Float(value) => format_float(*value),
+            Value::Rational { .. } => {
+                let display = value.display();
+                if display.contains('/') {
+                    json_string(&display)
+                } else {
+                    display
+                }
+            }
+            Value::Bytes(bytes) => {
+                if self.opts.binary {
+                    json_string(&format!("base64:{}", crate::base64::encode(bytes)))
+                } else {
+                    json_string(&value.display())
+                }
+            }
+            Value::Array(items) => self.json_array(items),
         }
     }
 
@@ -307,5 +343,32 @@ mod tests {
         assert!(text.contains("Вечер"));
         let parsed: serde_json::Value = serde_json::from_str(&text).unwrap();
         assert_eq!(parsed[0]["Title"], "Вечер \"город\"");
+    }
+}
+
+#[cfg(test)]
+mod array_tests {
+    use super::*;
+    use crate::model::Tag;
+    use std::path::PathBuf;
+
+    #[test]
+    fn arrays_are_json_arrays() {
+        let mut report = FileReport::new(PathBuf::from("/tmp/a.jpg"));
+        report.tags.push(Tag::new(
+            "IPTC",
+            "IPTC",
+            "By-line",
+            Value::Array(vec![
+                Value::Str("Alice".to_string()),
+                Value::Str("Bob".to_string()),
+            ]),
+        ));
+        let mut buffer = Vec::new();
+        let mut emitter = Emitter::new(&mut buffer, ReadOptions::default());
+        emitter.begin().unwrap();
+        emitter.record(&report).unwrap();
+        let text = String::from_utf8(buffer).unwrap();
+        assert!(text.contains(r#""By-line": ["Alice","Bob"]"#), "{text}");
     }
 }

@@ -1284,10 +1284,19 @@ fn writes_multi_value_keywords_and_creator() {
         .output()
         .unwrap();
     let json: serde_json::Value = serde_json::from_slice(&read.stdout).unwrap();
-    assert_eq!(json[0]["XMP-dc:Subject"], "alpha, beta");
-    assert_eq!(json[0]["IPTC:Keywords"], "alpha, beta");
-    assert_eq!(json[0]["XMP-dc:Creator"], "Alice, Bob");
-    assert_eq!(json[0]["IPTC:By-line"], "Alice, Bob");
+    assert_eq!(
+        json[0]["XMP-dc:Subject"],
+        serde_json::json!(["alpha", "beta"])
+    );
+    assert_eq!(
+        json[0]["IPTC:Keywords"],
+        serde_json::json!(["alpha", "beta"])
+    );
+    assert_eq!(
+        json[0]["XMP-dc:Creator"],
+        serde_json::json!(["Alice", "Bob"])
+    );
+    assert_eq!(json[0]["IPTC:By-line"], serde_json::json!(["Alice", "Bob"]));
     assert_eq!(json[0]["IFD0:Artist"], "Alice; Bob");
 }
 

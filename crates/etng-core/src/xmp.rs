@@ -12,6 +12,7 @@ struct Elem {
     local: String,
     text: String,
     items: Vec<String>,
+    container: Option<String>,
     has_child: bool,
 }
 
@@ -20,7 +21,7 @@ pub fn parse(data: &[u8], out: &mut Vec<Tag>, warnings: &mut Vec<String>) {
     reader.config_mut().trim_text(true);
     let mut buffer = Vec::new();
     let mut stack: Vec<Elem> = Vec::new();
-    let mut values: Vec<(String, String, String)> = Vec::new();
+    let mut values: Vec<(String, String, Value)> = Vec::new();
 
     loop {
         match reader.read_event_into(&mut buffer) {
@@ -35,6 +36,7 @@ pub fn parse(data: &[u8], out: &mut Vec<Tag>, warnings: &mut Vec<String>) {
                     local,
                     text: String::new(),
                     items: Vec::new(),
+                    container: None,
                     has_child: false,
                 });
             }
@@ -46,7 +48,7 @@ pub fn parse(data: &[u8], out: &mut Vec<Tag>, warnings: &mut Vec<String>) {
                     && !local.is_empty()
                     && let Some(value) = text_attribute(e)
                 {
-                    values.push((prefix, local, value));
+                    values.push((prefix, local, Value::Str(value)));
                 }
             }
             Ok(Event::Text(ref t)) => {
@@ -70,6 +72,7 @@ pub fn parse(data: &[u8], out: &mut Vec<Tag>, warnings: &mut Vec<String>) {
                 if matches!(element.local.as_str(), "Alt" | "Bag" | "Seq") {
                     if let Some(parent) = stack.last_mut() {
                         parent.items.extend(element.items);
+                        parent.container = Some(element.local.clone());
                         parent.has_child = true;
                     }
                     continue;
@@ -78,11 +81,19 @@ pub fn parse(data: &[u8], out: &mut Vec<Tag>, warnings: &mut Vec<String>) {
                     continue;
                 }
                 let value = if element.items.is_empty() {
-                    element.text.trim().to_string()
+                    Value::Str(element.text.trim().to_string())
+                } else if element.container.as_deref() == Some("Alt") {
+                    Value::Str(element.items.join(", "))
                 } else {
-                    element.items.join(", ")
+                    Value::Array(
+                        element
+                            .items
+                            .into_iter()
+                            .map(Value::Str)
+                            .collect::<Vec<_>>(),
+                    )
                 };
-                if !value.is_empty() {
+                if !value.display().is_empty() {
                     let (prefix, local) = nested_name(&stack, &element.prefix, &element.local);
                     values.push((prefix, local, value));
                 }
@@ -102,22 +113,33 @@ pub fn parse(data: &[u8], out: &mut Vec<Tag>, warnings: &mut Vec<String>) {
         let Some(def) = tables().find_table_id(&table, &id) else {
             continue;
         };
-        let value = if def.typ == "date" {
-            normalize_xmp_date(&value)
-        } else if def.name.ends_with("Version") {
-            match value.parse::<u32>() {
-                Ok(raw) => crate::formatting::format_version(raw),
-                Err(_) => value,
-            }
-        } else {
-            value
+        let value = match value {
+            Value::Array(mut items) if items.len() == 1 => items.pop().unwrap(),
+            other => other,
         };
-        let value = numeric_xmp_value(&value);
+        let value = match value {
+            Value::Str(text) => {
+                let text = if def.typ == "date" {
+                    normalize_xmp_date(&text)
+                } else if def.name.ends_with("Version") {
+                    match text.parse::<u32>() {
+                        Ok(raw) => crate::formatting::format_version(raw),
+                        Err(_) => text,
+                    }
+                } else {
+                    text
+                };
+                numeric_xmp_value(&text)
+            }
+            other => other,
+        };
         let mut tag = Tag::new("XMP", def.g1, def.name, value);
-        if let Some(print) = crate::exif::special_print(def.name, &tag.value) {
-            tag = tag.with_print(print);
-        } else if let Some(print) = def.print_value(&tag.value.display()) {
-            tag = tag.with_print(print);
+        if !matches!(tag.value, Value::Array(_)) {
+            if let Some(print) = crate::exif::special_print(def.name, &tag.value) {
+                tag = tag.with_print(print);
+            } else if let Some(print) = def.print_value(&tag.value.display()) {
+                tag = tag.with_print(print);
+            }
         }
         out.push(tag);
     }
@@ -176,7 +198,7 @@ fn split_name(name: &[u8]) -> (String, String) {
 
 fn collect_attributes(
     element: &quick_xml::events::BytesStart<'_>,
-    values: &mut Vec<(String, String, String)>,
+    values: &mut Vec<(String, String, Value)>,
 ) {
     for attr in element.attributes().with_checks(false).flatten() {
         let key = attr.key.as_ref();
@@ -196,7 +218,7 @@ fn collect_attributes(
         if prefix == "rdf" || local == "about" || local == "parseType" || local == "lang" {
             continue;
         }
-        values.push((prefix, local, value.to_string()));
+        values.push((prefix, local, Value::Str(value.to_string())));
     }
 }
 
@@ -267,6 +289,11 @@ mod tests {
         assert_eq!(title.value.display(), "Вечерний город");
         assert_eq!(title.group1, "XMP-dc");
         let subject = tags.iter().find(|t| t.name == "Subject").expect("Subject");
+        assert!(
+            matches!(subject.value, Value::Array(_)),
+            "subject={:?}",
+            subject.value
+        );
         assert_eq!(subject.value.display(), "night, city");
         let city = tags.iter().find(|t| t.name == "City").expect("City");
         assert_eq!(city.value.display(), "Москва");

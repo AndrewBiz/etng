@@ -11,6 +11,7 @@ pub enum Value {
     Float(f64),
     Rational { num: i64, den: i64 },
     Bytes(Vec<u8>),
+    Array(Vec<Value>),
 }
 
 impl Value {
@@ -39,6 +40,11 @@ impl Value {
                 "(Binary data {} bytes, use -b option to extract)",
                 bytes.len()
             ),
+            Value::Array(items) => items
+                .iter()
+                .map(Value::display)
+                .collect::<Vec<_>>()
+                .join(", "),
         }
     }
 

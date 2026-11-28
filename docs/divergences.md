@@ -131,8 +131,9 @@ The `tools/exiftool-shim` makes phtools use etng for reads and `-@` writes.
 - CSV columns are the union of etng's emitted tags, so partial groups can
   produce a shorter header than exiftool. `-csv` without `-TAG` reads the input
   twice; `-TAG` uses one pass.
-- XMP multi-values are joined with `, ` and represented as strings, except
-  booleans and numeric/rational strings.
+- XMP `rdf:Bag`/`rdf:Seq` and repeated IPTC datasets are represented as JSON
+  arrays (`Keywords`, `By-line`, `Creator`, `Subject`); CSV/text join them with
+  `, `. `rdf:Alt` remains scalar. `CompatibleBrands` is still a string.
 
 ## Safety and verification
 

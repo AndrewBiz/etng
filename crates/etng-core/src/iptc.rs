@@ -64,10 +64,13 @@ pub fn parse_iim(data: &[u8], out: &mut Vec<Tag>) {
                     .iter_mut()
                     .find(|tag| tag.name == def.name && tag.group1 == def.g1)
                 {
-                    if let (Value::Str(current), Value::Str(extra)) = (&mut existing.value, &value)
-                    {
-                        current.push_str(", ");
-                        current.push_str(extra);
+                    if let Value::Array(items) = &mut existing.value {
+                        items.push(value);
+                    } else {
+                        let previous =
+                            std::mem::replace(&mut existing.value, Value::Str(String::new()));
+                        existing.value = Value::Array(vec![previous, value]);
+                        existing.print = None;
                     }
                 } else {
                     let mut tag = Tag::new("IPTC", def.g1, def.name, value);
@@ -125,14 +128,14 @@ fn table_for_record(record: u8) -> Option<&'static str> {
 }
 
 fn iim_value(raw: &[u8]) -> Value {
-    let printable = raw
-        .iter()
-        .all(|&b| b == b'\n' || b == b'\r' || b == b'\t' || (0x20..0x7F).contains(&b));
-    if printable {
-        Value::Str(String::from_utf8_lossy(raw).trim().to_string())
-    } else {
-        Value::Bytes(raw.to_vec())
+    if let Ok(text) = std::str::from_utf8(raw)
+        && !text
+            .chars()
+            .any(|ch| ch.is_control() && !matches!(ch, '\n' | '\r' | '\t'))
+    {
+        return Value::Str(text.trim().to_string());
     }
+    Value::Bytes(raw.to_vec())
 }
 
 /// Walk the Photoshop 8BIM resources and parse the IPTC resource.
@@ -237,6 +240,7 @@ mod tests {
         parse_iim(&data, &mut tags);
         assert_eq!(tags.len(), 2);
         let keywords = tags.iter().find(|t| t.name == "Keywords").unwrap();
+        assert!(matches!(keywords.value, Value::Array(_)));
         assert_eq!(keywords.value.display(), "night, street");
         let city = tags.iter().find(|t| t.name == "City").unwrap();
         assert_eq!(city.value.display(), "Moscow");
@@ -285,5 +289,43 @@ mod tests {
             parse_iim(&data[..cut], &mut tags);
             parse_photoshop(&data[..cut], &mut tags, &mut warnings);
         }
+    }
+}
+
+#[cfg(test)]
+mod array_tests {
+    use super::*;
+
+    fn iim(record: u8, dataset: u8, value: &[u8]) -> Vec<u8> {
+        let mut out = vec![0x1C, record, dataset];
+        out.extend_from_slice(&(value.len() as u16).to_be_bytes());
+        out.extend_from_slice(value);
+        out
+    }
+
+    #[test]
+    fn repeated_byline_is_an_array() {
+        let mut data = iim(2, 80, b"Alice");
+        data.extend(iim(2, 80, b"Bob"));
+        let mut tags = Vec::new();
+        parse_iim(&data, &mut tags);
+        let byline = tags.iter().find(|tag| tag.name == "By-line").unwrap();
+        match &byline.value {
+            Value::Array(items) => {
+                assert_eq!(items.len(), 2);
+                assert_eq!(items[0].display(), "Alice");
+                assert_eq!(items[1].display(), "Bob");
+            }
+            other => panic!("expected array, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn utf8_iptc_text_is_not_binary() {
+        let data = iim(2, 25, "Путешествие".as_bytes());
+        let mut tags = Vec::new();
+        parse_iim(&data, &mut tags);
+        assert_eq!(tags[0].value.display(), "Путешествие");
+        assert!(matches!(tags[0].value, Value::Str(_)));
     }
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.30.0 — 2026-11-28
+
+### Добавлено
+
+- `Value::Array`: XMP `rdf:Bag`/`Seq` и повторяемые IPTC datasets сохраняют
+  cardinality (`Keywords`, `By-line`, `Creator`, `Subject`).
+- JSON выводит массивы как `["a","b"]`; CSV/text — через `, `.
+- UTF-8 IPTC-значения больше не превращаются в binary из-за не-ASCII байтов.
+
 ## 0.29.0 — 2026-11-28
 
 ### Добавлено
