@@ -4,4 +4,4 @@
 - [x] 1.2 CompatibleBrands array
 - [x] 1.3 Tests
 - [x] 1.4 Validate, PR/CI, merge, release 0.31.0
-- [ ] 1.5 Archive `add-mov-gps`
+- [x] 1.5 Archive `add-mov-gps`
