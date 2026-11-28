@@ -44,21 +44,31 @@ pub fn parse_iim(data: &[u8], out: &mut Vec<Tag>) {
             let id = dataset.to_string();
             if let Some(def) = tables().find_table_id(table, &id) {
                 let raw = &data[start..end];
-                let value = match def.name {
-                    "DateCreated" | "DigitalCreationDate" => {
-                        Value::Str(iptc_date(&String::from_utf8_lossy(raw)))
+                let value = if def.name == "CodedCharacterSet" {
+                    if raw == b"\x1b%G" {
+                        Value::Str("UTF8".to_string())
+                    } else {
+                        iim_value(raw)
                     }
-                    "TimeCreated" | "DigitalCreationTime" => {
-                        Value::Str(iptc_time(&String::from_utf8_lossy(raw)))
-                    }
-                    _ => match def.typ {
-                        "int16u" => Value::Int(u16::from_be_bytes([raw[0], raw[1]]) as i64),
-                        "int16s" => Value::Int(i16::from_be_bytes([raw[0], raw[1]]) as i64),
-                        "int32u" if raw.len() >= 4 => {
-                            Value::Int(u32::from_be_bytes([raw[0], raw[1], raw[2], raw[3]]) as i64)
+                } else {
+                    match def.name {
+                        "DateCreated" | "DigitalCreationDate" => {
+                            Value::Str(iptc_date(&String::from_utf8_lossy(raw)))
                         }
-                        _ => iim_value(raw),
-                    },
+                        "TimeCreated" | "DigitalCreationTime" => {
+                            Value::Str(iptc_time(&String::from_utf8_lossy(raw)))
+                        }
+                        _ => match def.typ {
+                            "int16u" => Value::Int(u16::from_be_bytes([raw[0], raw[1]]) as i64),
+                            "int16s" => Value::Int(i16::from_be_bytes([raw[0], raw[1]]) as i64),
+                            "int32u" if raw.len() >= 4 => {
+                                Value::Int(
+                                    u32::from_be_bytes([raw[0], raw[1], raw[2], raw[3]]) as i64
+                                )
+                            }
+                            _ => iim_value(raw),
+                        },
+                    }
                 };
                 if let Some(existing) = out
                     .iter_mut()
@@ -327,5 +337,26 @@ mod array_tests {
         parse_iim(&data, &mut tags);
         assert_eq!(tags[0].value.display(), "Путешествие");
         assert!(matches!(tags[0].value, Value::Str(_)));
+    }
+}
+
+#[cfg(test)]
+mod charset_tests {
+    use super::*;
+
+    fn iim(record: u8, dataset: u8, value: &[u8]) -> Vec<u8> {
+        let mut out = vec![0x1C, record, dataset];
+        out.extend_from_slice(&(value.len() as u16).to_be_bytes());
+        out.extend_from_slice(value);
+        out
+    }
+
+    #[test]
+    fn coded_character_set_prints_utf8() {
+        let data = iim(1, 90, b"\x1b%G");
+        let mut tags = Vec::new();
+        parse_iim(&data, &mut tags);
+        assert_eq!(tags[0].name, "CodedCharacterSet");
+        assert_eq!(tags[0].value.display(), "UTF8");
     }
 }
