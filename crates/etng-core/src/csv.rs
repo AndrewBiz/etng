@@ -112,6 +112,9 @@ fn priority(group1: &str) -> u8 {
 }
 
 pub fn cell_value(tag: &Tag, opts: &ReadOptions) -> String {
+    if let Value::Array(_) = &tag.value {
+        return tag.value.display();
+    }
     if let Value::Bytes(bytes) = &tag.value {
         if opts.binary {
             return format!("base64:{}", base64::encode(bytes));
@@ -137,6 +140,7 @@ pub fn cell_value(tag: &Tag, opts: &ReadOptions) -> String {
         Value::Float(value) => format_float(*value),
         Value::Rational { .. } => tag.value.display(),
         Value::Bytes(_) => unreachable!("binary values return before the scalar match"),
+        Value::Array(_) => unreachable!("array values return before the scalar match"),
     }
 }
 
@@ -221,5 +225,25 @@ mod tests {
         write_record(&mut buffer, &report, &columns, &opts).unwrap();
         let text = String::from_utf8(buffer).unwrap();
         assert!(text.contains(",base64:/9j/"));
+    }
+}
+
+#[cfg(test)]
+mod array_tests {
+    use super::*;
+    use crate::model::Tag;
+
+    #[test]
+    fn arrays_join_with_comma_space_in_csv() {
+        let tag = Tag::new(
+            "IPTC",
+            "IPTC",
+            "Keywords",
+            Value::Array(vec![
+                Value::Str("night".to_string()),
+                Value::Str("city".to_string()),
+            ]),
+        );
+        assert_eq!(cell_value(&tag, &ReadOptions::default()), "night, city");
     }
 }
