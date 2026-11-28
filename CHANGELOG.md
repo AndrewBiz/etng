@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.32.0 — 2026-11-28
+
+### Добавлено
+
+- Tag-driven release workflow: пуш `v*` собирает Linux musl-ассет, проверяет
+  checksum и публикует GitHub Release.
+
 ## 0.31.0 — 2026-11-28
 
 ### Добавлено
