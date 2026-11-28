@@ -84,11 +84,16 @@ pub fn parse(data: &[u8], out: &mut Vec<Tag>) {
             .map(|chunk| String::from_utf8_lossy(chunk).trim_end().to_string())
             .collect();
         if !brands.is_empty() {
+            let value = if brands.len() == 1 {
+                Value::Str(brands[0].clone())
+            } else {
+                Value::Array(brands.into_iter().map(Value::Str).collect())
+            };
             out.push(Tag::new(
                 "QuickTime",
                 "QuickTime",
                 "CompatibleBrands",
-                Value::Str(brands.join(", ")),
+                value,
             ));
         }
     }
@@ -203,7 +208,10 @@ fn parse_apple_keys(top: &[Atom<'_>], out: &mut Vec<Tag>) {
             "com.apple.quicktime.make" => ("Make", value),
             "com.apple.quicktime.model" => ("Model", value),
             "com.apple.quicktime.software" => ("Software", value),
-            "com.apple.quicktime.location.ISO6709" => ("GPSCoordinates", apple_gps(&value)),
+            "com.apple.quicktime.location.ISO6709" => {
+                push_apple_gps(out, &value);
+                ("GPSCoordinates", apple_gps(&value))
+            }
             "com.apple.quicktime.content.identifier" => ("ContentIdentifier", value),
             _ => continue,
         };
@@ -315,7 +323,13 @@ fn text_value(data: &[u8]) -> Option<String> {
     Some(value)
 }
 
-fn apple_gps(raw: &str) -> String {
+struct AppleGps {
+    latitude: f64,
+    longitude: f64,
+    altitude: Option<f64>,
+}
+
+fn parse_apple_gps(raw: &str) -> Option<AppleGps> {
     let raw = raw.trim().trim_end_matches('/');
     let mut parts = Vec::new();
     let mut start = 0usize;
@@ -328,18 +342,26 @@ fn apple_gps(raw: &str) -> String {
     if start < raw.len() {
         parts.push(&raw[start..]);
     }
-    let Some(latitude) = parts.first().and_then(|part| part.parse::<f64>().ok()) else {
-        return raw.to_string();
-    };
-    let Some(longitude) = parts.get(1).and_then(|part| part.parse::<f64>().ok()) else {
-        return raw.to_string();
+    let latitude = parts.first()?.parse::<f64>().ok()?;
+    let longitude = parts.get(1)?.parse::<f64>().ok()?;
+    let altitude = parts.get(2).and_then(|part| part.parse::<f64>().ok());
+    Some(AppleGps {
+        latitude,
+        longitude,
+        altitude,
+    })
+}
+
+fn apple_gps(raw: &str) -> String {
+    let Some(gps) = parse_apple_gps(raw) else {
+        return raw.trim().trim_end_matches('/').to_string();
     };
     let mut out = format!(
         "{}, {}",
-        apple_coordinate(latitude, 'N', 'S'),
-        apple_coordinate(longitude, 'E', 'W')
+        apple_coordinate(gps.latitude, 'N', 'S'),
+        apple_coordinate(gps.longitude, 'E', 'W')
     );
-    if let Some(altitude) = parts.get(2).and_then(|part| part.parse::<f64>().ok()) {
+    if let Some(altitude) = gps.altitude {
         let direction = if altitude < 0.0 {
             "Below Sea Level"
         } else {
@@ -348,6 +370,66 @@ fn apple_gps(raw: &str) -> String {
         out.push_str(&format!(", {:.3} m {direction}", altitude.abs()));
     }
     out
+}
+
+fn push_apple_gps(out: &mut Vec<Tag>, raw: &str) {
+    let Some(gps) = parse_apple_gps(raw) else {
+        return;
+    };
+    let latitude_ref = if gps.latitude < 0.0 { "South" } else { "North" };
+    let longitude_ref = if gps.longitude < 0.0 { "West" } else { "East" };
+    let latitude = apple_coordinate(gps.latitude, 'N', 'S');
+    let longitude = apple_coordinate(gps.longitude, 'E', 'W');
+    out.push(Tag::new(
+        "GPS",
+        "GPS",
+        "GPSLatitudeRef",
+        Value::Str(latitude_ref.to_string()),
+    ));
+    out.push(Tag::new(
+        "GPS",
+        "GPS",
+        "GPSLatitude",
+        Value::Str(latitude.clone()),
+    ));
+    out.push(Tag::new(
+        "GPS",
+        "GPS",
+        "GPSLongitudeRef",
+        Value::Str(longitude_ref.to_string()),
+    ));
+    out.push(Tag::new(
+        "GPS",
+        "GPS",
+        "GPSLongitude",
+        Value::Str(longitude.clone()),
+    ));
+    out.push(Tag::new(
+        "Composite",
+        "Composite",
+        "GPSPosition",
+        Value::Str(format!("{latitude}, {longitude}")),
+    ));
+    if let Some(altitude) = gps.altitude {
+        let reference = if altitude < 0.0 {
+            "Below Sea Level"
+        } else {
+            "Above Sea Level"
+        };
+        out.push(
+            Tag::new(
+                "GPS",
+                "GPS",
+                "GPSAltitudeRef",
+                Value::Int((altitude < 0.0) as i64),
+            )
+            .with_print(reference),
+        );
+        out.push(
+            Tag::new("GPS", "GPS", "GPSAltitude", Value::Float(altitude.abs()))
+                .with_print(format!("{:.3} m {reference}", altitude.abs())),
+        );
+    }
 }
 
 fn apple_coordinate(value: f64, positive: char, negative: char) -> String {
@@ -532,6 +614,21 @@ mod tests {
                 "55 deg 0' 47.52\" N, 37 deg 28' 19.56\" E, 184.497 m Above Sea Level".to_string()
             ))
         );
+        assert_eq!(
+            get("GPSLatitude"),
+            Some(("GPS", "55 deg 0' 47.52\" N".to_string()))
+        );
+        assert_eq!(
+            get("GPSLongitude"),
+            Some(("GPS", "37 deg 28' 19.56\" E".to_string()))
+        );
+        let print = |name: &str| {
+            tags.iter()
+                .find(|tag| tag.name == name)
+                .and_then(|tag| tag.print.as_deref())
+        };
+        assert_eq!(print("GPSAltitude"), Some("184.497 m Above Sea Level"));
+        assert_eq!(print("GPSAltitudeRef"), Some("Above Sea Level"));
         assert_eq!(
             get("ContentIdentifier"),
             Some(("Keys", "9B14D7B9-6A47-443E-A565-E2E7ECE6A604".to_string()))

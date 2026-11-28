@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.31.0 — 2026-11-28
+
+### Добавлено
+
+- MOV: `GPSLatitude`, `GPSLongitude`, refs, `GPSAltitude`, `GPSAltitudeRef`
+  и `GPSPosition` из Apple ISO 6709.
+- `CompatibleBrands` сохраняет массив при нескольких брендах.
+
 ## 0.30.1 — 2026-11-28
 
 ### Исправлено
