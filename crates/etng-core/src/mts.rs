@@ -168,6 +168,29 @@ fn mdpm(data: &[u8], out: &mut Vec<Tag>) {
             Value::Str(dms(&value)),
         ));
     }
+    if let Some(value) = find(0xb9) {
+        let ref_value = value[0] as i64;
+        out.push(
+            Tag::new("GPS", "GPS", "GPSAltitudeRef", Value::Int(ref_value)).with_print(
+                if ref_value == 0 {
+                    "Above Sea Level"
+                } else {
+                    "Below Sea Level"
+                },
+            ),
+        );
+    }
+    if let Some(raw) = find(0xba) {
+        let num = u16::from_be_bytes([raw[0], raw[1]]) as f64;
+        let den = u16::from_be_bytes([raw[2], raw[3]]) as f64;
+        let altitude = if den == 0.0 { 0.0 } else { num / den };
+        out.push(Tag::new(
+            "GPS",
+            "GPS",
+            "GPSAltitude",
+            Value::Float(altitude),
+        ));
+    }
 }
 
 fn rationals(entries: &[(u8, [u8; 4])], first: u8) -> Option<[f64; 3]> {
@@ -225,5 +248,29 @@ mod tests {
                 .as_deref(),
             Some("2014:01:03 13:26:26+01:00")
         );
+    }
+
+    #[test]
+    fn parses_mdpm_altitude() {
+        let mut data = vec![0u8; 196];
+        data[4] = 0x47;
+        data[5] = 0x41;
+        data[6] = 0x11;
+        data[7] = 0x10;
+        let mut payload = Vec::new();
+        payload.extend_from_slice(&MDPM_SIGNATURE);
+        payload.push(2);
+        payload.extend_from_slice(&[0xb9, 0x01, 0x00, 0x00, 0x00]);
+        payload.extend_from_slice(&[0xba, 0x16, 0xdd, 0x03, 0xe8]);
+        data[8..8 + payload.len()].copy_from_slice(&payload);
+        let mut tags = Vec::new();
+        assert!(parse(&data, &mut tags));
+        let altitude_ref = tags
+            .iter()
+            .find(|tag| tag.name == "GPSAltitudeRef")
+            .unwrap();
+        assert_eq!(altitude_ref.print.as_deref(), Some("Below Sea Level"));
+        let altitude = tags.iter().find(|tag| tag.name == "GPSAltitude").unwrap();
+        assert_eq!(altitude.value.as_f64(), Some(5.853));
     }
 }

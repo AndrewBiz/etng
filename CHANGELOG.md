@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.0 — 2026-11-28
+
+### Добавлено
+
+- MTS/M2TS: MDPM `GPSAltitudeRef` и `GPSAltitude` (`0xb9`/`0xba`);
+  высота теперь видна в `etng` и `ftng gettags`.
+
 ## 0.28.2 — 2026-11-28
 
 ### Исправлено
