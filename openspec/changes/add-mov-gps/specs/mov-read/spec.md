@@ -14,3 +14,7 @@
 ### Requirement: Compatible brands array
 
 `QuickTime:CompatibleBrands` SHALL быть массивом при нескольких брендах.
+
+#### Scenario: Multiple brands
+- **WHEN** файл содержит бренды `qt` и `mp42`
+- **THEN** JSON содержит `"CompatibleBrands": ["qt","mp42"]`
