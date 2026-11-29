@@ -7,4 +7,4 @@
 - [x] 1.5 Scalar CodedCharacterSet
 - [x] 1.6 Tests
 - [x] 1.7 Validate, PR/CI, merge, release 0.35.0
-- [ ] 1.8 Audit with ftng 0.8.0, archive
+- [x] 1.8 Audit with ftng 0.8.0, archive
