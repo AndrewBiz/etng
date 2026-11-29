@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.35.0 — 2026-11-30
+
+### Добавлено
+
+- Старые QuickTime без `ftyp`, MP4-бренды `MSNV`/`avc1`, ORF (`IIRO`),
+  RIFF/AVI и RIFF/WAV: даты и метаданные читаются нативно.
+- MTS: `GPSPosition` и печатная высота с `Above/Below Sea Level`.
+- `CodedCharacterSet` при повторении остаётся scalar.
+
 ## 0.34.0 — 2026-11-29
 
 ### Добавлено

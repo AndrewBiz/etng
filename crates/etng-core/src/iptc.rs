@@ -70,10 +70,17 @@ pub fn parse_iim(data: &[u8], out: &mut Vec<Tag>) {
                         },
                     }
                 };
+                let list_tag = matches!(def.name, "Keywords" | "By-line");
                 if let Some(existing) = out
                     .iter_mut()
                     .find(|tag| tag.name == def.name && tag.group1 == def.g1)
                 {
+                    if !list_tag {
+                        // CodedCharacterSet and similar tags are scalar even if
+                        // the writer repeated the dataset; keep the first value.
+                        pos = end;
+                        continue;
+                    }
                     if let Value::Array(items) = &mut existing.value {
                         items.push(value);
                     } else {
@@ -311,6 +318,20 @@ mod array_tests {
         out.extend_from_slice(&(value.len() as u16).to_be_bytes());
         out.extend_from_slice(value);
         out
+    }
+
+    #[test]
+    fn repeated_coded_charset_stays_scalar() {
+        let mut data = iim(1, 90, b"\x1b%G");
+        data.extend(iim(1, 90, b"\x1b%G"));
+        let mut tags = Vec::new();
+        parse_iim(&data, &mut tags);
+        let charset = tags
+            .iter()
+            .find(|tag| tag.name == "CodedCharacterSet")
+            .unwrap();
+        assert!(matches!(charset.value, Value::Str(_)));
+        assert_eq!(charset.value.display(), "UTF8");
     }
 
     #[test]

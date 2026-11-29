@@ -33,6 +33,7 @@ pub mod mts;
 pub mod options;
 pub mod png;
 pub mod read;
+pub mod riff;
 pub mod sniff;
 pub mod system;
 pub mod tiff;

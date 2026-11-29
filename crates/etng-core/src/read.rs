@@ -94,6 +94,9 @@ fn parse(data: &[u8], file_type: FileType, opts: &ReadOptions) -> ParseResult {
         FileType::Png => parse_png(data, opts),
         FileType::Mov => parse_mov(data, opts),
         FileType::Mts => parse_mts(data, opts),
+        FileType::Orf => parse_tiff(data, FileType::Orf, opts),
+        FileType::Avi => (crate::riff::parse(data, false), Vec::new(), None),
+        FileType::Wav => (crate::riff::parse(data, true), Vec::new(), None),
         FileType::Unknown => (
             Vec::new(),
             Vec::new(),
@@ -270,7 +273,23 @@ fn parse_tiff(data: &[u8], file_type: FileType, opts: &ReadOptions) -> ParseResu
     let mut warnings = Vec::new();
     let little_endian = data.starts_with(b"II");
     push_byte_order(&mut tags, little_endian);
-    exif::parse(data, little_endian, &mut tags, &mut warnings, opts.numeric);
+    let patched = if file_type == FileType::Orf {
+        let mut owned = data.to_vec();
+        if owned.len() >= 4 {
+            owned[..4].copy_from_slice(b"II*\0");
+        }
+        Some(owned)
+    } else {
+        None
+    };
+    let exif_data = patched.as_deref().unwrap_or(data);
+    exif::parse(
+        exif_data,
+        little_endian,
+        &mut tags,
+        &mut warnings,
+        opts.numeric,
+    );
     push_embedded_image(
         &mut tags,
         data,
