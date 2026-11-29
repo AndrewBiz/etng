@@ -141,12 +141,13 @@ fn mdpm(data: &[u8], out: &mut Vec<Tag>) {
             .with_print(if value[0] == b'S' { "South" } else { "North" }),
         );
     }
-    if let Some(value) = rationals(&entries, 0xb2) {
+    let latitude = rationals(&entries, 0xb2);
+    if let Some(value) = &latitude {
         out.push(Tag::new(
             "GPS",
             "GPS",
             "GPSLatitude",
-            Value::Str(dms(&value)),
+            Value::Str(dms(value)),
         ));
     }
     if let Some(value) = find(0xb5) {
@@ -160,12 +161,13 @@ fn mdpm(data: &[u8], out: &mut Vec<Tag>) {
             .with_print(if value[0] == b'W' { "West" } else { "East" }),
         );
     }
-    if let Some(value) = rationals(&entries, 0xb6) {
+    let longitude = rationals(&entries, 0xb6);
+    if let Some(value) = &longitude {
         out.push(Tag::new(
             "GPS",
             "GPS",
             "GPSLongitude",
-            Value::Str(dms(&value)),
+            Value::Str(dms(value)),
         ));
     }
     if let Some(value) = find(0xb9) {
@@ -180,16 +182,38 @@ fn mdpm(data: &[u8], out: &mut Vec<Tag>) {
             ),
         );
     }
+    if let (Some(latitude), Some(longitude)) = (latitude, longitude) {
+        let latitude_ref = find(0xb1)
+            .map(|value| if value[0] == b'S' { "S" } else { "N" })
+            .unwrap_or("N");
+        let longitude_ref = find(0xb5)
+            .map(|value| if value[0] == b'W' { "W" } else { "E" })
+            .unwrap_or("E");
+        out.push(Tag::new(
+            "Composite",
+            "Composite",
+            "GPSPosition",
+            Value::Str(format!(
+                "{} {latitude_ref}, {} {longitude_ref}",
+                dms(&latitude),
+                dms(&longitude)
+            )),
+        ));
+    }
     if let Some(raw) = find(0xba) {
         let num = u16::from_be_bytes([raw[0], raw[1]]) as f64;
         let den = u16::from_be_bytes([raw[2], raw[3]]) as f64;
         let altitude = if den == 0.0 { 0.0 } else { num / den };
-        out.push(Tag::new(
-            "GPS",
-            "GPS",
-            "GPSAltitude",
-            Value::Float(altitude),
-        ));
+        let below = find(0xb9).is_some_and(|value| value[0] != 0);
+        let direction = if below {
+            "Below Sea Level"
+        } else {
+            "Above Sea Level"
+        };
+        out.push(
+            Tag::new("GPS", "GPS", "GPSAltitude", Value::Float(altitude))
+                .with_print(format!("{altitude:.3} m {direction}")),
+        );
     }
 }
 
