@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.0 — 2026-11-29
+
+### Добавлено
+
+- Release workflow собирает Windows x64 (`etng.exe`) и публикует ZIP вместе
+  с Linux musl-архивом и checksums.
+
 ## 0.33.0 — 2026-11-28
 
 ### Добавлено
