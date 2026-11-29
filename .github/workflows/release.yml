@@ -21,10 +21,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 zip
+
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.0
-          targets: x86_64-unknown-linux-musl
+          targets: x86_64-unknown-linux-musl,x86_64-pc-windows-gnu
 
       - uses: Swatinem/rust-cache@v2
 
@@ -36,24 +41,32 @@ jobs:
             exit 1
           }
 
-      - name: Build release binary
-        run: cargo build --locked --release -p etng-cli --target x86_64-unknown-linux-musl
+      - name: Build release binaries
+        run: |
+          cargo build --locked --release -p etng-cli --target x86_64-unknown-linux-musl
+          cargo build --locked --release -p etng-cli --target x86_64-pc-windows-gnu
 
       - name: Package artifacts
         run: |
           version="${GITHUB_REF_NAME#v}"
-          name="etng-${version}-x86_64-unknown-linux-musl"
-          mkdir -p "dist/${name}"
+          linux_name="etng-${version}-x86_64-unknown-linux-musl"
+          windows_name="etng-${version}-x86_64-pc-windows-gnu"
+          mkdir -p "dist/${linux_name}" "dist/${windows_name}"
           strip "target/x86_64-unknown-linux-musl/release/etng"
-          cp "target/x86_64-unknown-linux-musl/release/etng" README.md LICENSE "dist/${name}/"
-          tar -C dist -czf "dist/${name}.tar.gz" "${name}"
-          (cd dist && sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256")
+          x86_64-w64-mingw32-strip "target/x86_64-pc-windows-gnu/release/etng.exe"
+          cp "target/x86_64-unknown-linux-musl/release/etng" README.md LICENSE "dist/${linux_name}/"
+          cp "target/x86_64-pc-windows-gnu/release/etng.exe" README.md LICENSE "dist/${windows_name}/"
+          tar -C dist -czf "dist/${linux_name}.tar.gz" "${linux_name}"
+          (cd dist && zip -qr "${windows_name}.zip" "${windows_name}")
+          (cd dist && sha256sum "${linux_name}.tar.gz" > "${linux_name}.tar.gz.sha256")
+          (cd dist && sha256sum "${windows_name}.zip" > "${windows_name}.zip.sha256")
 
       - uses: actions/upload-artifact@v4
         with:
           name: etng-${{ github.ref_name }}
           path: |
             dist/*.tar.gz
+            dist/*.zip
             dist/*.sha256
 
       - name: Publish GitHub release
@@ -64,6 +77,8 @@ jobs:
           assets=(
             "dist/etng-${tag#v}-x86_64-unknown-linux-musl.tar.gz"
             "dist/etng-${tag#v}-x86_64-unknown-linux-musl.tar.gz.sha256"
+            "dist/etng-${tag#v}-x86_64-pc-windows-gnu.zip"
+            "dist/etng-${tag#v}-x86_64-pc-windows-gnu.zip.sha256"
           )
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "${assets[@]}" --clobber
