@@ -12,6 +12,7 @@ pub struct Cli {
     pub inputs: Vec<String>,
     pub show_help: bool,
     pub show_version: bool,
+    pub show_tool_version: bool,
     pub list: bool,
     pub listw: bool,
     pub writes: Vec<(String, String)>,
@@ -29,6 +30,7 @@ impl Cli {
             inputs: Vec::new(),
             show_help: false,
             show_version: false,
+            show_tool_version: false,
             list: false,
             listw: false,
             writes: Vec::new(),
@@ -67,6 +69,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Cli, String> {
             "-r" => cli.recursive = true,
             "-overwrite_original" => {}
             "-ver" => cli.show_version = true,
+            "-V" | "--version" => cli.show_tool_version = true,
             "-list" => cli.list = true,
             "-listw" => cli.listw = true,
             "-h" | "--help" => cli.show_help = true,
@@ -197,6 +200,7 @@ Options:
                    GPSLatitudeRef, GPSLongitude, GPSLongitudeRef, GPSAltitude,
                    GPSAltitudeRef (JPEG).
                    Keywords/Creator можно повторять
+  -V, --version    версия etng
   -ver             версия совместимости с exiftool
   -h, --help       эта справка
 
@@ -220,6 +224,13 @@ mod tests {
         assert_eq!(cli.opts.selection, vec!["MAKE"]);
         assert_eq!(cli.threads, Some(4));
         assert_eq!(cli.inputs, vec!["a.jpg"]);
+    }
+
+    #[test]
+    fn parses_tool_version_flags() {
+        assert!(args(&["-V"]).unwrap().show_tool_version);
+        assert!(args(&["--version"]).unwrap().show_tool_version);
+        assert!(!args(&["-ver"]).unwrap().show_tool_version);
     }
 
     #[test]

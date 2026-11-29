@@ -30,6 +30,18 @@ fn version_reports_compatibility_target() {
 }
 
 #[test]
+fn tool_version_reports_crate_version() {
+    for flag in ["-V", "--version"] {
+        let output = Command::new(bin()).arg(flag).output().unwrap();
+        assert!(output.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout).trim(),
+            format!("etng {}", env!("CARGO_PKG_VERSION"))
+        );
+    }
+}
+
+#[test]
 fn help_lists_formats_and_exit_codes() {
     let output = Command::new(bin()).arg("--help").output().unwrap();
     assert!(output.status.success());

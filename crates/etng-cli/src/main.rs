@@ -32,6 +32,10 @@ fn run() -> i32 {
         print!("{}", args::HELP);
         return 0;
     }
+    if cli.show_tool_version {
+        println!("etng {}", env!("CARGO_PKG_VERSION"));
+        return 0;
+    }
     if cli.show_version {
         println!("{EXIFTOOL_COMPAT_VERSION}");
         return 0;
