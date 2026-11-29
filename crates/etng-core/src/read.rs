@@ -301,6 +301,14 @@ fn parse_tiff(data: &[u8], file_type: FileType, opts: &ReadOptions) -> ParseResu
     if file_type == FileType::Cr2 {
         adjust_cr2(&mut tags, data);
     }
+    if let Some(tiff) = crate::tiff::Tiff::new(exif_data) {
+        if let Some(xmp_packet) = tiff.first_bytes(700) {
+            xmp::parse(xmp_packet, &mut tags, &mut warnings);
+        }
+        if let Some(iptc_data) = tiff.first_bytes(33723) {
+            iptc::parse_iim(iptc_data, &mut tags);
+        }
+    }
     icc::parse_tiff(data, &mut tags);
     let width = find_int(&tags, "ImageWidth");
     let height = find_int(&tags, "ImageHeight");

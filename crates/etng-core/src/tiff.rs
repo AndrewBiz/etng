@@ -128,6 +128,13 @@ impl<'a> Tiff<'a> {
         Some(text.trim_end_matches('\0').trim().to_string())
     }
 
+    /// First raw value of a tag in the first IFD, following offsets.
+    pub fn first_bytes(&self, tag: u16) -> Option<&'a [u8]> {
+        let ifd = self.read_ifd(self.first_ifd_offset()?)?;
+        let entry = ifd.entries.iter().find(|e| e.tag == tag)?;
+        self.entry_bytes(entry)
+    }
+
     pub fn first_u32(&self, tag: u16) -> Option<u32> {
         let ifd = self.read_ifd(self.first_ifd_offset()?)?;
         let entry = ifd.entries.iter().find(|e| e.tag == tag)?;
