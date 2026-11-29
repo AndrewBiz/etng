@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.1 — 2026-11-30
+
+### Исправлено
+
+- ORF/TIFF: XMP (700) и IPTC (33723) теперь читаются; возвращены
+  `Keywords`, `By-line`, `City`, `CodedCharacterSet`, `Collection*`.
+
 ## 0.35.0 — 2026-11-30
 
 ### Добавлено
