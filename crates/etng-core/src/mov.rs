@@ -278,6 +278,22 @@ fn parse_content_create_date(top: &[Atom<'_>], out: &mut Vec<Tag>) {
                 Value::Str(apple_date(&value)),
             ));
         }
+        if &atom.kind == b"\xa9xyz" {
+            let raw = atom.payload.get(4..).unwrap_or(atom.payload);
+            let value = String::from_utf8_lossy(raw)
+                .trim_end_matches('\0')
+                .trim()
+                .to_string();
+            if !value.is_empty() {
+                push_apple_gps(out, &value);
+                out.push(Tag::new(
+                    "QuickTime",
+                    "UserData",
+                    "GPSCoordinates",
+                    Value::Str(apple_gps(&value)),
+                ));
+            }
+        }
         if &atom.kind == b"meta" {
             let meta = if atoms(atom.payload).is_empty() && atom.payload.len() > 4 {
                 &atom.payload[4..]
@@ -533,6 +549,23 @@ mod tests {
         assert_eq!(get("CreateDate").as_deref(), Some("2017:01:06 02:04:06"));
         assert_eq!(get("Duration").as_deref(), Some("2.97 s"));
         assert_eq!(get("MediaDataSize").as_deref(), Some("4"));
+    }
+
+    #[test]
+    fn reads_udta_xyz_gps() {
+        let mut xyz = vec![0u8; 4];
+        xyz.extend_from_slice(b"+12.9408+100.8843/");
+        let data = atom(b"moov", &atom(b"udta", &atom(b"\xa9xyz", &xyz)));
+        let mut tags = Vec::new();
+        parse(&data, &mut tags);
+        let get = |name: &str| {
+            tags.iter()
+                .find(|tag| tag.name == name)
+                .map(|tag| tag.group1)
+        };
+        assert_eq!(get("GPSCoordinates"), Some("UserData"));
+        assert_eq!(get("GPSPosition"), Some("Composite"));
+        assert!(tags.iter().any(|tag| tag.name == "GPSLatitude"));
     }
 
     #[test]
