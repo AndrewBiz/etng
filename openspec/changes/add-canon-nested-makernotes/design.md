@@ -17,12 +17,12 @@ Canon CMT3 — TIFF IFD, где часть тегов является конт�
 
 - Нативно покрыть AF/Lighting/Time/AFConfig/Ambience/MultiExp/HDR/AFMicro и базовые таблицы.
 - Убрать артефакты, которых exiftool не выводит.
-- Сохранить fallback-обогащение до полного паритета Composite/CanonCustom.
+- Убрать fallback-обогащение CR3: `auto`-режим должен отдавать нативный JSON.
 
 **Non-Goals:**
 
-- Точные значения CanonCustom `CustomControls` и сложные Compound-композиты.
-- Полный `JpgFromRaw` для усечённого `mdat`.
+- Точные значения CanonCustom `CustomControls` для всех моделей Canon (проверено на EOS R6).
+- Полный `JpgFromRaw` для всех валидных CRAW-сэмплов; для усечённого `mdat` выдаётся доступный фрагмент и warning.
 
 ## Decisions
 
@@ -36,17 +36,18 @@ Canon CMT3 — TIFF IFD, где часть тегов является конт�
 `LensSerialNumber` (5 байт → hex), `BatteryType` (строка после 4 байт), `DustRemovalData` (bytes), `MeasuredRGGB` (4 int16 после размера), `AFMicroAdjValue` (rational64s).
 
 ### D4. Пост-обработка
-`canon_fixups` приводит APEX/EV/температуру/модель/уникальный ID и обрезает строки по NUL; `HIDDEN` убирает теги, которые exiftool не эмитит (AFInfoSize, FileNumber, ShutterCount, дубли FocalPlane).
+`canon_fixups` приводит APEX/EV/температуру/модель/уникальный ID, CanonCustom-диапазоны, Composite-производные и обрезает строки по NUL; `HIDDEN` убирает теги, которые exiftool не эмитит (AFInfoSize, FileNumber, ShutterCount, дубли FocalPlane).
 
 ## Risks / Trade-offs
 
-- **[Неверные CanonCustom-значения]** → таблица Functions2 имеет собственную структуру; пока выводится частично, fallback остаётся.
-- **[Composite]** → производные (`DriveMode`, `Lens`, `DOF`, …) ещё не считаются нативно.
+- **[CanonCustom]** → структура Functions2 проверена на EOS R6; на других моделях возможны пропущенные определения.
+- **[Composite]** → производные (`DriveMode`, `Lens`, `DOF`, `FOV`, warnings) рассчитаны нативно и сверены с `canon-r6.cr3`.
 - **[Массивы]** → в модели нет JSON-массивов, AF-массивы выводятся строкой; документированное расхождение.
+- **[Усечённый mdat]** → `JpgFromRaw` содержит доступный хвост, а не полный JPEG; это сопровождается `Track1:Warning` и `ExifTool:Warning`.
 
 ## Migration Plan
 
-Аддитивно; `auto`-режим по-прежнему отдаёт полный JSON через exiftool. Откат — revert коммита.
+Аддитивно; `auto`-режим больше не делегирует CR3 в exiftool. Fallback остаётся для `--fallback=always` и ошибок чтения. Откат — revert коммита.
 
 ## Open Questions
 

@@ -607,8 +607,14 @@ fn cr3_native_reader_without_fallback_reports_core_tags() {
         ])
         .output()
         .unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert!(
-        output.status.success(),
+        String::from_utf8_lossy(&output.stderr).contains("Truncated 'mdat'"),
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
@@ -629,7 +635,7 @@ fn cr3_binary_extracts_thumbnail_and_preview() {
         ])
         .output()
         .unwrap();
-    assert!(thumb.status.success());
+    assert_eq!(thumb.status.code(), Some(1));
     assert_eq!(thumb.stdout.len(), 12840);
     assert_eq!(&thumb.stdout[..2], &[0xFF, 0xD8]);
 
@@ -641,7 +647,7 @@ fn cr3_binary_extracts_thumbnail_and_preview() {
         ])
         .output()
         .unwrap();
-    assert!(preview.status.success());
+    assert_eq!(preview.status.code(), Some(1));
     assert_eq!(preview.stdout.len(), 237320);
     assert_eq!(&preview.stdout[..2], &[0xFF, 0xD8]);
 }
@@ -661,8 +667,14 @@ fn cr3_native_canon_subtables_and_conversions() {
         ])
         .output()
         .unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert!(
-        output.status.success(),
+        String::from_utf8_lossy(&output.stderr).contains("Truncated 'mdat'"),
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );

@@ -176,7 +176,9 @@ impl<W: Write> Emitter<W> {
         if !self.opts.numeric
             && let Some(print) = &tag.print
         {
-            if let Ok(number) = print.parse::<f64>() {
+            if !print.starts_with('+')
+                && let Ok(number) = print.parse::<f64>()
+            {
                 return format_float(number);
             }
             return json_string(print);
