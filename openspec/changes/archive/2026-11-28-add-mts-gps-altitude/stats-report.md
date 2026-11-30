@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-28-add-mts-gps-altitude`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-28T21:54:19+03:00 → 2026-11-28T21:57:07+03:00
+- Window: 2026-11-28T21:54:56+03:00 → 2026-11-28T21:57:07+03:00
 - Source: `agent.log`
 - Git at start: `be06af5`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 20 489**  
-uncached input: 14 814 · cache read: 5 777 280 · cache write: 0 · output: 5 675
+**Cost tokens: 14 154**  
+uncached input: 11 202 · cache read: 4 356 992 · cache write: 0 · output: 2 952
 
-- Raw processed tokens (включая cache read): 5 797 769
+- Raw processed tokens (включая cache read): 4 371 146
 - Reasoning tokens (входит в output): 0
-- API calls: 16
+- API calls: 12
 - Cache share of prompt: 99.7%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 14 814 · cache read: 5 777 280 · cache write: 0 · output: 5 6
 
 ## By task
 
-- `main (agent.log)`: 5 797 769 raw tokens, 16 calls
+- `main (agent.log)`: 4 371 146 raw tokens, 12 calls
 
 ## Artifacts
 

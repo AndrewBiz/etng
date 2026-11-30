@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-27-add-mov-apple-keys`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-27T17:55:01+03:00 → 2026-11-27T17:55:43+03:00
+- Window: 2026-11-27T17:55:13+03:00 → 2026-11-27T17:55:43+03:00
 - Source: `agent.log`
 - Git at start: `6c7e77e`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 4 698**  
-uncached input: 2 791 · cache read: 878 720 · cache write: 0 · output: 1 907
+**Cost tokens: 2 785**  
+uncached input: 2 242 · cache read: 586 752 · cache write: 0 · output: 543
 
-- Raw processed tokens (включая cache read): 883 418
+- Raw processed tokens (включая cache read): 589 537
 - Reasoning tokens (входит в output): 0
-- API calls: 3
-- Cache share of prompt: 99.7%
+- API calls: 2
+- Cache share of prompt: 99.6%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 2 791 · cache read: 878 720 · cache write: 0 · output: 1 907
 
 ## By task
 
-- `main (agent.log)`: 883 418 raw tokens, 3 calls
+- `main (agent.log)`: 589 537 raw tokens, 2 calls
 
 ## Artifacts
 

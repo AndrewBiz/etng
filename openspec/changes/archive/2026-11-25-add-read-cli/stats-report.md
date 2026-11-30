@@ -3,7 +3,7 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-25-add-read-cli`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-25T10:54:25+03:00 → 2026-11-25T13:14:06+03:00
+- Window: 2026-11-25T10:54:26+03:00 → 2026-11-25T13:14:06+03:00
 - Source: `agent.log`
 - Git at start: `56f430b`
 - Model: `deepseek-v4.1-flash` / `opencode-go`

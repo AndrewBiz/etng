@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-26-add-read-parity`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-26T10:42:28+03:00 → 2026-11-26T10:43:23+03:00
+- Window: 2026-11-26T10:42:48+03:00 → 2026-11-26T10:43:23+03:00
 - Source: `agent.log`
 - Git at start: `6a08e1e`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 6 528**  
-uncached input: 3 712 · cache read: 1 164 672 · cache write: 0 · output: 2 816
+**Cost tokens: 3 976**  
+uncached input: 3 349 · cache read: 777 600 · cache write: 0 · output: 627
 
-- Raw processed tokens (включая cache read): 1 171 200
+- Raw processed tokens (включая cache read): 781 576
 - Reasoning tokens (входит в output): 0
-- API calls: 3
-- Cache share of prompt: 99.7%
+- API calls: 2
+- Cache share of prompt: 99.6%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 3 712 · cache read: 1 164 672 · cache write: 0 · output: 2 81
 
 ## By task
 
-- `main (agent.log)`: 1 171 200 raw tokens, 3 calls
+- `main (agent.log)`: 781 576 raw tokens, 2 calls
 
 ## Artifacts
 

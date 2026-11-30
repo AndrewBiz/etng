@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-26-update-rust-toolchain`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-26T21:37:12+03:00 → 2026-11-26T21:37:47+03:00
+- Window: 2026-11-26T21:37:19+03:00 → 2026-11-26T21:37:47+03:00
 - Source: `agent.log`
 - Git at start: `33414fd`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 2 907**  
-uncached input: 1 732 · cache read: 792 320 · cache write: 0 · output: 1 175
+**Cost tokens: 1 998**  
+uncached input: 1 519 · cache read: 528 640 · cache write: 0 · output: 479
 
-- Raw processed tokens (включая cache read): 795 227
+- Raw processed tokens (включая cache read): 530 638
 - Reasoning tokens (входит в output): 0
-- API calls: 3
-- Cache share of prompt: 99.8%
+- API calls: 2
+- Cache share of prompt: 99.7%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 1 732 · cache read: 792 320 · cache write: 0 · output: 1 175
 
 ## By task
 
-- `main (agent.log)`: 795 227 raw tokens, 3 calls
+- `main (agent.log)`: 530 638 raw tokens, 2 calls
 
 ## Artifacts
 

@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-27-fix-iptc-date-format`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-27T16:14:44+03:00 → 2026-11-27T16:15:25+03:00
+- Window: 2026-11-27T16:14:55+03:00 → 2026-11-27T16:15:25+03:00
 - Source: `agent.log`
 - Git at start: `974812d`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 4 069**  
-uncached input: 2 417 · cache read: 916 480 · cache write: 0 · output: 1 652
+**Cost tokens: 2 618**  
+uncached input: 2 027 · cache read: 611 712 · cache write: 0 · output: 591
 
-- Raw processed tokens (включая cache read): 920 549
+- Raw processed tokens (включая cache read): 614 330
 - Reasoning tokens (входит в output): 0
-- API calls: 3
+- API calls: 2
 - Cache share of prompt: 99.7%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 2 417 · cache read: 916 480 · cache write: 0 · output: 1 652
 
 ## By task
 
-- `main (agent.log)`: 920 549 raw tokens, 3 calls
+- `main (agent.log)`: 614 330 raw tokens, 2 calls
 
 ## Artifacts
 

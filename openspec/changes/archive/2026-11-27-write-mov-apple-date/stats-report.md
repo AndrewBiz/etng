@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-27-write-mov-apple-date`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-27T18:50:45+03:00 → 2026-11-27T18:51:33+03:00
+- Window: 2026-11-27T18:50:56+03:00 → 2026-11-27T18:51:33+03:00
 - Source: `agent.log`
 - Git at start: `ff0c8fc`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 4 968**  
-uncached input: 2 930 · cache read: 1 394 944 · cache write: 0 · output: 2 038
+**Cost tokens: 3 581**  
+uncached input: 2 701 · cache read: 1 047 296 · cache write: 0 · output: 880
 
-- Raw processed tokens (включая cache read): 1 399 912
+- Raw processed tokens (включая cache read): 1 050 877
 - Reasoning tokens (входит в output): 0
-- API calls: 4
-- Cache share of prompt: 99.8%
+- API calls: 3
+- Cache share of prompt: 99.7%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 2 930 · cache read: 1 394 944 · cache write: 0 · output: 2 03
 
 ## By task
 
-- `main (agent.log)`: 1 399 912 raw tokens, 4 calls
+- `main (agent.log)`: 1 050 877 raw tokens, 3 calls
 
 ## Artifacts
 

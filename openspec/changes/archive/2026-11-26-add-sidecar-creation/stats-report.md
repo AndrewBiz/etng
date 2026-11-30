@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-26-add-sidecar-creation`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-26T19:10:46+03:00 → 2026-11-26T19:11:33+03:00
+- Window: 2026-11-26T19:11:00+03:00 → 2026-11-26T19:11:33+03:00
 - Source: `agent.log`
 - Git at start: `8b5c309`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 4 594**  
-uncached input: 2 839 · cache read: 569 728 · cache write: 0 · output: 1 755
+**Cost tokens: 2 634**  
+uncached input: 2 121 · cache read: 380 800 · cache write: 0 · output: 513
 
-- Raw processed tokens (включая cache read): 574 322
+- Raw processed tokens (включая cache read): 383 434
 - Reasoning tokens (входит в output): 0
-- API calls: 3
-- Cache share of prompt: 99.5%
+- API calls: 2
+- Cache share of prompt: 99.4%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 2 839 · cache read: 569 728 · cache write: 0 · output: 1 755
 
 ## By task
 
-- `main (agent.log)`: 574 322 raw tokens, 3 calls
+- `main (agent.log)`: 383 434 raw tokens, 2 calls
 
 ## Artifacts
 

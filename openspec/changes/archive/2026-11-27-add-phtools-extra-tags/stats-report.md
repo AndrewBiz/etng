@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-27-add-phtools-extra-tags`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-27T08:40:02+03:00 → 2026-11-27T08:40:22+03:00
+- Window: 2026-11-27T08:40:13+03:00 → 2026-11-27T08:40:22+03:00
 - Source: `agent.log`
 - Git at start: `4dfd9b3`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 4 188**  
-uncached input: 2 628 · cache read: 1 107 456 · cache write: 0 · output: 1 560
+**Cost tokens: 2 404**  
+uncached input: 2 017 · cache read: 739 200 · cache write: 0 · output: 387
 
-- Raw processed tokens (включая cache read): 1 111 644
+- Raw processed tokens (включая cache read): 741 604
 - Reasoning tokens (входит в output): 0
-- API calls: 3
-- Cache share of prompt: 99.8%
+- API calls: 2
+- Cache share of prompt: 99.7%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 2 628 · cache read: 1 107 456 · cache write: 0 · output: 1 56
 
 ## By task
 
-- `main (agent.log)`: 1 111 644 raw tokens, 3 calls
+- `main (agent.log)`: 741 604 raw tokens, 2 calls
 
 ## Artifacts
 

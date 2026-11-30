@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-26-add-write-mvp`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-26T13:55:04+03:00 → 2026-11-26T13:56:46+03:00
+- Window: 2026-11-26T13:55:20+03:00 → 2026-11-26T13:56:46+03:00
 - Source: `agent.log`
 - Git at start: `6fd10d4`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 14 408**  
-uncached input: 9 915 · cache read: 5 279 104 · cache write: 0 · output: 4 493
+**Cost tokens: 12 560**  
+uncached input: 9 697 · cache read: 4 843 520 · cache write: 0 · output: 2 863
 
-- Raw processed tokens (включая cache read): 5 293 512
+- Raw processed tokens (включая cache read): 4 856 080
 - Reasoning tokens (входит в output): 0
-- API calls: 12
+- API calls: 11
 - Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 9 915 · cache read: 5 279 104 · cache write: 0 · output: 4 49
 
 ## By task
 
-- `main (agent.log)`: 5 293 512 raw tokens, 12 calls
+- `main (agent.log)`: 4 856 080 raw tokens, 11 calls
 
 ## Artifacts
 

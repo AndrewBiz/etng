@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-25-optimize-tag-tables`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-25T16:14:25+03:00 → 2026-11-25T16:30:21+03:00
+- Window: 2026-11-25T16:15:07+03:00 → 2026-11-25T16:30:21+03:00
 - Source: `agent.log`
 - Git at start: `164be85`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 70 334**  
-uncached input: 42 063 · cache read: 9 575 552 · cache write: 0 · output: 28 271
+**Cost tokens: 65 985**  
+uncached input: 40 237 · cache read: 9 120 512 · cache write: 0 · output: 25 748
 
-- Raw processed tokens (включая cache read): 9 645 886
+- Raw processed tokens (включая cache read): 9 186 497
 - Reasoning tokens (входит в output): 0
-- API calls: 20
+- API calls: 19
 - Cache share of prompt: 99.6%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 42 063 · cache read: 9 575 552 · cache write: 0 · output: 28 
 
 ## By task
 
-- `main (agent.log)`: 9 645 886 raw tokens, 20 calls
+- `main (agent.log)`: 9 186 497 raw tokens, 19 calls
 
 ## Artifacts
 

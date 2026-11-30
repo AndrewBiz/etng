@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-25-add-binary-extraction`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-25T16:14:25+03:00 → 2026-11-25T17:52:43+03:00
+- Window: 2026-11-25T17:46:00+03:00 → 2026-11-25T17:52:43+03:00
 - Source: `agent.log`
 - Git at start: `10b9f13`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 1 187 706**  
-uncached input: 1 106 827 · cache read: 17 402 624 · cache write: 0 · output: 80 879
+**Cost tokens: 257 551**  
+uncached input: 222 057 · cache read: 5 976 704 · cache write: 0 · output: 35 494
 
-- Raw processed tokens (включая cache read): 18 590 330
+- Raw processed tokens (включая cache read): 6 234 255
 - Reasoning tokens (входит в output): 0
-- API calls: 75
-- Cache share of prompt: 94.0%
+- API calls: 43
+- Cache share of prompt: 96.4%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 1 106 827 · cache read: 17 402 624 · cache write: 0 · output:
 
 ## By task
 
-- `main (agent.log)`: 18 590 330 raw tokens, 75 calls
+- `main (agent.log)`: 6 234 255 raw tokens, 43 calls
 
 ## Artifacts
 

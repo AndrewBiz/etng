@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-27-extend-corpus-audit`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-27T22:34:11+03:00 → 2026-11-27T22:34:59+03:00
+- Window: 2026-11-27T22:34:21+03:00 → 2026-11-27T22:34:59+03:00
 - Source: `agent.log`
 - Git at start: `db4ed52`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 5 150**  
-uncached input: 3 241 · cache read: 2 418 816 · cache write: 0 · output: 1 909
+**Cost tokens: 3 850**  
+uncached input: 2 988 · cache read: 1 936 256 · cache write: 0 · output: 862
 
-- Raw processed tokens (включая cache read): 2 423 966
+- Raw processed tokens (включая cache read): 1 940 106
 - Reasoning tokens (входит в output): 0
-- API calls: 5
-- Cache share of prompt: 99.9%
+- API calls: 4
+- Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 3 241 · cache read: 2 418 816 · cache write: 0 · output: 1 90
 
 ## By task
 
-- `main (agent.log)`: 2 423 966 raw tokens, 5 calls
+- `main (agent.log)`: 1 940 106 raw tokens, 4 calls
 
 ## Artifacts
 

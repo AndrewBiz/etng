@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-26-add-bmff-write`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-26T21:47:25+03:00 → 2026-11-26T21:48:11+03:00
+- Window: 2026-11-26T21:47:36+03:00 → 2026-11-26T21:48:11+03:00
 - Source: `agent.log`
 - Git at start: `8fda500`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 4 584**  
-uncached input: 2 903 · cache read: 931 712 · cache write: 0 · output: 1 681
+**Cost tokens: 2 536**  
+uncached input: 2 065 · cache read: 622 208 · cache write: 0 · output: 471
 
-- Raw processed tokens (включая cache read): 936 296
+- Raw processed tokens (включая cache read): 624 744
 - Reasoning tokens (входит в output): 0
-- API calls: 3
+- API calls: 2
 - Cache share of prompt: 99.7%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 2 903 · cache read: 931 712 · cache write: 0 · output: 1 681
 
 ## By task
 
-- `main (agent.log)`: 936 296 raw tokens, 3 calls
+- `main (agent.log)`: 624 744 raw tokens, 2 calls
 
 ## Artifacts
 
