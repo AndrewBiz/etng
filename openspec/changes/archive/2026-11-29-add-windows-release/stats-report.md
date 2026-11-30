@@ -14,7 +14,6 @@
 uncached input: 5 696 · cache read: 1 851 008 · cache write: 0 · output: 1 872
 
 - Raw processed tokens (включая cache read): 1 858 576
-- Reasoning tokens (входит в output): 0
 - API calls: 7
 - Cache share of prompt: 99.7%
 
