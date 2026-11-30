@@ -4,6 +4,9 @@ context: |
   Language: ru
   All artifacts must be written in ru.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  After `openspec archive`, record the change cost: etng-ftng-change-report skill
+  (`change_cost.py finish --archived`) or openspec-change-cost, then commit
+  `stats-report.md` as a separate commit (separate branch, merged with --no-ff).
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
