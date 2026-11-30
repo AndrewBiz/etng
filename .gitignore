@@ -8,3 +8,6 @@ tests/corpus/real/Sony_HDR-HC3*
 
 __pycache__/
 *.pyc
+
+# local token-cost baselines (Hermes change report)
+openspec/.cost/
