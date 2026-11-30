@@ -17,16 +17,16 @@
 
 ## 3. Осталось
 
-- [ ] 3.1 Точные значения CanonCustom (`CustomControls`, диапазоны)
-- [ ] 3.2 Composite-производные (`DriveMode`, `Lens`, `DOF`, `FOV`, `SubSec*`, `GPSAltitude`)
-- [ ] 3.3 JpgFromRaw и Warning для усечённого mdat
-- [ ] 3.4 Убрать exiftool-обогащение CR3 после 3.1–3.3
+- [x] 3.1 Точные значения CanonCustom (`CustomControls`, диапазоны)
+- [x] 3.2 Composite-производные (`DriveMode`, `Lens`, `DOF`, `FOV`, `SubSec*`, `GPSAltitude`)
+- [x] 3.3 JpgFromRaw и Warning для усечённого mdat
+- [x] 3.4 Убрать exiftool-обогащение CR3 после 3.1–3.3
 
 ## 4. Проверка
 
-- [x] 4.1 Нативный CR3 без fallback: 396 полей, Canon 185
+- [x] 4.1 Нативный CR3 без fallback: 432 поля, Canon 183
 - [x] 4.2 `cargo test`, `clippy -D warnings`, `fmt --check`
-- [x] 4.3 `cargo xtask compare` — 0 расхождений (auto-режим)
+- [x] 4.3 `cargo xtask compare` — 0 расхождений (native-режим)
 
 ## Workflow follow-up
 

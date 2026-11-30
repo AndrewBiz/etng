@@ -9,8 +9,8 @@ Native CR3 reading covers CMT1–CMT4 and QuickTime, but nested Canon binary tab
 - Native parsing for Canon sub-tables: `AFInfo`, `AFInfo2`, `FocalLength`, `AFMicroAdj`, `AFConfig`, `LightingOpt`, `VignettingCorr2`, `TimeInfo`, `MultiExp`, `HDRInfo`, `Ambience`, `CameraSettings`, `ShotInfo`, `Processing`, `SensorInfo`, file/crop/aspect tables.
 - Canon value conversions and prints: exposure/aperture APEX, self-timer, focal units, EV, temperature, model IDs, lens string trimming, image unique id hex.
 - Suppression of parser artefacts that exiftool does not emit (unknown AF sizes, duplicate file info).
-- CR3 native output reaches Canon 185 tags (exiftool: 183) and 396 fields total.
-- Remaining gaps: CanonCustom function values, several Composite derivations, `JpgFromRaw`/warnings. Fallback enrichment stays until they are closed.
+- CR3 native output reaches parity with the committed `canon-r6.cr3` snapshot, including CanonCustom ranges, nested Canon composites, `JpgFromRaw` and truncation warnings.
+- CR3 no longer delegates to exiftool in `auto` mode; fallback remains only for explicit `--fallback=always` or unreadable input.
 
 ## Capabilities
 

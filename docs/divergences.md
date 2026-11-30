@@ -1,6 +1,6 @@
 # Documented divergences and conscious limitations
 
-Status: **v0.28.0**, 2026-11-28.
+Status: **v0.36.0**, 2026-11-30.
 
 `cargo xtask compare` reports **0 divergences** outside the groups and keys
 listed here. The entries below are deliberate scope decisions and known
@@ -22,26 +22,17 @@ the phtools integration suite and a full-collection audit on 19 files.
 
 ### Remaining Composite / derived gaps
 
-Implemented in v0.28.0 and no longer limitations: `Composite:CircleOfConfusion`,
-`FOV`, `HyperfocalDistance`, `ScaleFactor35efl`, `GPSAltitude`,
-`SubSecDateTimeOriginal`/`SubSecCreateDate`/`SubSecModifyDate` and basic
-`RedBalance`/`BlueBalance` when `WB_RGGBLevels` exists.
+Implemented and verified on `canon-r6.cr3`: `Composite:CircleOfConfusion`,
+`FOV`, `HyperfocalDistance`, `ScaleFactor35efl`, `GPSAltitude`, `DOF`,
+`Lens`, `Lens35efl`, `LensID`, `DriveMode`, `ShootingMode`, `SubSec*`,
+`FocalLength35efl` and the Canon flash/rotation/bitrate derivations.
 
 Still missing or approximate:
 
-- `Composite:DOF` — needs a reliable focus distance; not derived yet.
-- `Composite:Lens`, `Composite:Lens35efl` — only partly derived from
-  `MinFocalLength`/`MaxFocalLength`.
-- `Composite:LensID` — exact lens-name mapping is vendor-specific. The native
-  value can differ from exiftool for Canon RF/EF and Sony lenses.
-- `Composite:DriveMode`, `Composite:ShootingMode` — vendor-specific mappings.
-- `Composite:SubSecModifyDate` — not emitted for a few files where only some
-  SubSec fields exist.
 - `Composite:RunTimeSincePowerUp` and Apple `RunTimeEpoch/Flags/Scale/Value` —
   Apple plist/runtime fields are not decoded.
 - Sony `RedBalance`/`BlueBalance` when only Sony-private WB levels are present.
-- `ExifIFD:LensInfo` formatting and several Canon `Composite`/`LensInfo`
-  value conventions.
+- Vendor-specific lens-name mapping outside the checked Canon EOS R6 sample.
 - XMP edge tags such as `XMP-photoshop:History`, `XMP-xmpMM:DocumentID`,
   `XMP-exif:Flash*`, `XMP-crs:ToneCurve`, `XMP-tiff:BitsPerSample`,
   `XMP-tiff:Orientation`.
@@ -56,8 +47,9 @@ tags. These numbers are a snapshot, not a contract.
   Unknown vendors produce a warning and no vendor tags.
 - Canon nested tables cover CameraSettings, ShotInfo, Processing, SensorInfo,
   FocalLength, AFMicroAdj, AFInfo/2, AFConfig, LightingOpt, VignettingCorr2,
-  TimeInfo, MultiExp, HDRInfo and Ambience. CanonCustom, some ColorData in CR3
-  Track4 and complex Canon composites remain approximate.
+  TimeInfo, MultiExp, HDRInfo and Ambience. CanonCustom Functions2 and the
+  checked Canon R6 composites are native; other camera models still need
+  dedicated fixtures.
 - Sony ARW: first SubIFD and `PreviewImage` are native; the encrypted
   SR2SubIFD block and some Sony binary tables are not decoded.
 - **Sony JPEG `PreviewImage` is the only known absolute MakerNote preview
@@ -78,7 +70,7 @@ tags. These numbers are a snapshot, not a contract.
 | JPEG | yes | yes | EXIF dates; XMP/IPTC sidecars; GPS IFD; Sony preview offset repaired; IPTC digest refreshed. |
 | TIFF / DNG / NEF / CR2 / ARW | yes | no | Dates updated in place; missing dates appended. No JPEG sidecars. |
 | PNG | yes | no | `eXIf` chunk updated or created before `IDAT`; CRC rebuilt. XMP dates in `iTXt`/`tEXt` are not updated. |
-| HEIC / CR3 | yes | no | Existing dates updated; missing dates appended (EXIF item / CMT box). Full CR3 native read still falls back in `auto`. |
+| HEIC / CR3 | yes | no | Existing dates updated; missing dates appended (EXIF item / CMT box). CR3 JSON is native; exiftool is used only for explicit fallback or unreadable input. |
 | MOV | yes | no | `mvhd` dates and Apple `Keys:CreationDate` in-place where present. Tracks/codecs are not rewritten. |
 | MTS / M2TS | **no** | no | Reading is native, but H.264 SEI MDPM date writing is not implemented. `phfixdto` therefore reports `date writing is not supported for MTS`; phtools itself may still exit 0. |
 
@@ -125,9 +117,8 @@ The `tools/exiftool-shim` makes phtools use etng for reads and `-@` writes.
 - Print conversions come from `exiftool -listx` values plus handwritten rules;
   unsupported print conversions fall back to the raw value. `-n` always gives
   the machine value.
-- `-b` never delegates to exiftool; formats that rely on fallback (notably some
-  CR3 reads) produce no binary output. EXIF thumbnails and CR2/ARW previews are
-  native.
+- `-b` never delegates to exiftool; native payloads (EXIF thumbnails, CR2/ARW
+  previews and CR3 thumbnail/preview/`JpgFromRaw`) are emitted directly.
 - CSV columns are the union of etng's emitted tags, so partial groups can
   produce a shorter header than exiftool. `-csv` without `-TAG` reads the input
   twice; `-TAG` uses one pass.

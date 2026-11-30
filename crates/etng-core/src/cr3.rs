@@ -150,6 +150,11 @@ pub(crate) fn parse(data: &[u8], opts: &ReadOptions) -> (Vec<Tag>, Vec<String>, 
             "MediaDataOffset",
             Value::Int(offset),
         ));
+        let declared_end = offset.saturating_add(size);
+        if declared_end > data.len() as i64 {
+            let box_start = offset.saturating_sub(16);
+            warnings.push(format!("Truncated 'mdat' data at offset 0x{box_start:x}"));
+        }
     }
 
     let little_endian = data.windows(4).any(|w| w == b"II*\0");
@@ -209,8 +214,196 @@ pub(crate) fn parse(data: &[u8], opts: &ReadOptions) -> (Vec<Tag>, Vec<String>, 
     crate::read::push_aperture(&mut tags);
     crate::read::push_composite(&mut tags, width, height);
     crate::read::push_post_composites(&mut tags);
+    canon_composites(&mut tags, opts.numeric);
 
     (tags, warnings, None)
+}
+
+fn canon_composites(tags: &mut Vec<Tag>, numeric: bool) {
+    let _ = numeric;
+    let continuous = tag_i64(tags, "ContinuousDrive");
+    let selftimer = tag_i64(tags, "SelfTimer");
+    if let Some(continuous) = continuous {
+        let drive = if continuous != 0 {
+            0
+        } else if selftimer.unwrap_or(0) != 0 {
+            1
+        } else {
+            2
+        };
+        let label = match drive {
+            0 => "Continuous Shooting",
+            1 => "Self-timer Operation",
+            _ => "Single-frame Shooting",
+        };
+        add_composite(
+            tags,
+            "DriveMode",
+            Value::Int(drive),
+            Some(label.to_string()),
+        );
+    }
+
+    if let Some(mode) = tag_i64(tags, "CanonExposureMode") {
+        let label = tag_text(tags, "CanonExposureMode").unwrap_or_else(|| mode.to_string());
+        add_composite(tags, "ShootingMode", Value::Int(mode), Some(label));
+    }
+
+    if let Some(flash_bits) = tag_i64(tags, "FlashBits")
+        && flash_bits != 0
+    {
+        add_composite(
+            tags,
+            "FlashType",
+            Value::Int(if flash_bits & (1 << 14) != 0 { 1 } else { 0 }),
+            Some(if flash_bits & (1 << 14) != 0 {
+                "External".to_string()
+            } else {
+                "Built-In Flash".to_string()
+            }),
+        );
+        let eye = matches!(tag_i64(tags, "CanonFlashMode"), Some(3 | 4 | 6));
+        add_composite(
+            tags,
+            "RedEyeReduction",
+            Value::Int(i64::from(eye)),
+            Some(if eye { "On" } else { "Off" }.to_string()),
+        );
+        if let Some(fec) = tag_i64(tags, "FlashExposureComp") {
+            add_composite(tags, "ConditionalFEC", Value::Int(fec), None);
+        }
+        let curtain = tag_i64(tags, "ShutterCurtainSync").unwrap_or(0);
+        add_composite(
+            tags,
+            "ShutterCurtainHack",
+            Value::Int(curtain),
+            Some(
+                if curtain == 1 {
+                    "2nd-curtain sync"
+                } else {
+                    "1st-curtain sync"
+                }
+                .to_string(),
+            ),
+        );
+    }
+
+    let min_focal = tag_text(tags, "MinFocalLength").and_then(|value| parse_mm(&value));
+    let max_focal = tag_text(tags, "MaxFocalLength").and_then(|value| parse_mm(&value));
+    if let (Some(min), Some(max)) = (min_focal, max_focal) {
+        let lens = if (min - max).abs() < 0.01 {
+            format!("{min:.1} mm")
+        } else {
+            format!("{min:.1} - {max:.1} mm")
+        };
+        add_composite(tags, "Lens", Value::Float(min), Some(lens.clone()));
+        let scale = tag_i64(tags, "ScaleFactor35efl")
+            .map(|value| value as f64)
+            .or_else(|| {
+                tags.iter()
+                    .find(|tag| tag.name == "ScaleFactor35efl")
+                    .and_then(|tag| tag.value.as_f64())
+            })
+            .unwrap_or(1.0);
+        add_composite(
+            tags,
+            "Lens35efl",
+            Value::Float(min * scale),
+            Some(format!(
+                "{} (35 mm equivalent: {:.1} mm)",
+                lens,
+                max * scale
+            )),
+        );
+    }
+
+    if tag_text(tags, "MatrixStructure").is_some() {
+        add_composite(tags, "Rotation", Value::Int(0), None);
+    }
+
+    let focal = tag_text(tags, "FocalLength").and_then(|value| parse_mm(&value));
+    let aperture: Option<f64> =
+        tag_text(tags, "FNumber").and_then(|value| value.split_whitespace().next()?.parse().ok());
+    let coc = tags
+        .iter()
+        .find(|tag| tag.name == "CircleOfConfusion")
+        .and_then(|tag| tag.value.as_f64());
+    if let (Some(focal), Some(aperture), Some(coc)) = (focal, aperture, coc) {
+        let lower = tag_text(tags, "FocusDistanceLower").and_then(|value| parse_distance(&value));
+        let upper = tag_text(tags, "FocusDistanceUpper").and_then(|value| parse_distance(&value));
+        if let (Some(lower), Some(upper)) = (lower, upper) {
+            let distance = (lower + upper) / 2.0;
+            let t: f64 = aperture * coc * (distance * 1000.0 - focal) / (focal * focal);
+            let near = distance / (1.0 + t);
+            let far = distance / (1.0 - t);
+            let dof = (far - near).max(0.0);
+            let decimals = if dof > 0.0 && dof < 0.02 { 3 } else { 2 };
+            add_composite(
+                tags,
+                "DOF",
+                Value::Str(format!("{near} {far}")),
+                Some(format!(
+                    "{dof:.decimals$} m ({near:.decimals$} - {far:.decimals$} m)"
+                )),
+            );
+        }
+    }
+
+    if let (Some(size), Some(duration)) =
+        (tag_i64(tags, "MediaDataSize"), tag_text(tags, "Duration"))
+        && let Some(seconds) = parse_seconds(&duration)
+        && seconds > 0.0
+    {
+        let bitrate = (size as f64 * 8.0 / seconds / 1_000_000.0).round() as i64;
+        add_composite(
+            tags,
+            "AvgBitrate",
+            Value::Str(format!("{bitrate} Mbps")),
+            None,
+        );
+    }
+    let _ = numeric;
+}
+
+fn tag_i64(tags: &[Tag], name: &str) -> Option<i64> {
+    tags.iter()
+        .find(|tag| tag.name == name)
+        .and_then(|tag| tag.value.as_i64())
+}
+
+fn tag_text(tags: &[Tag], name: &str) -> Option<String> {
+    tags.iter()
+        .find(|tag| tag.name == name)
+        .and_then(|tag| match &tag.value {
+            Value::Str(value) => Some(value.clone()),
+            _ => tag.print.clone(),
+        })
+}
+
+fn add_composite(tags: &mut Vec<Tag>, name: &'static str, value: Value, print: Option<String>) {
+    if tags
+        .iter()
+        .any(|tag| tag.group1 == "Composite" && tag.name == name)
+    {
+        return;
+    }
+    let mut tag = Tag::new("Composite", "Composite", name, value);
+    if let Some(print) = print {
+        tag = tag.with_print(print);
+    }
+    tags.push(tag);
+}
+
+fn parse_mm(text: &str) -> Option<f64> {
+    text.split_whitespace().next()?.parse().ok()
+}
+
+fn parse_distance(text: &str) -> Option<f64> {
+    text.split_whitespace().next()?.parse().ok()
+}
+
+fn parse_seconds(text: &str) -> Option<f64> {
+    text.split_whitespace().next()?.parse().ok()
 }
 
 fn little_endian_hint(data: &[u8]) -> bool {
@@ -629,6 +822,12 @@ fn track4_metadata(data: &[u8], tags: &mut Vec<Tag>) {
         return;
     }
     let Some(sample) = first_sample(stbl.payload, data) else {
+        tags.push(Tag::new(
+            "QuickTime",
+            "Track4",
+            "Warning",
+            Value::Str("Error reading meta data".to_string()),
+        ));
         return;
     };
     let mut seen = std::collections::BTreeSet::new();
@@ -738,6 +937,12 @@ pub(crate) fn canon_tables(payload: &[u8], ifd_offset: u32, tags: &mut Vec<Tag>,
                 false,
             ),
             0x4059 => level_info(bytes, tiff.le, tags),
+            0x93 => {
+                simple_table(0x93, bytes, tiff.le, tags, numeric);
+                // FileInfo is where EOS R stores the real focus distances;
+                // ShotInfo has zero placeholders with the same tag names.
+                file_info_focus(bytes, tiff.le, tags);
+            }
             0x99 => canon_custom(bytes, tiff.le, tags, numeric),
             0x4013 => af_micro_adj(bytes, tiff.le, tags, numeric),
             0x4019 => {
@@ -820,6 +1025,28 @@ fn simple_table(tag: u16, bytes: &[u8], le: bool, tags: &mut Vec<Tag>, numeric: 
         return;
     };
     defs_value_table(bytes, le, table, tags, numeric, *width);
+}
+
+fn file_info_focus(bytes: &[u8], le: bool, tags: &mut Vec<Tag>) {
+    for (index, name) in [(20usize, "FocusDistanceUpper"), (21, "FocusDistanceLower")] {
+        let Some(chunk) = bytes.get(index * 2..index * 2 + 2) else {
+            continue;
+        };
+        let value = if le {
+            u16::from_le_bytes([chunk[0], chunk[1]])
+        } else {
+            be16(chunk)
+        };
+        if value == 0 {
+            continue;
+        }
+        tags.push(Tag::new(
+            "MakerNotes",
+            "Canon",
+            name,
+            Value::Int(value as i64),
+        ));
+    }
 }
 
 fn defs_value_table(
@@ -1070,25 +1297,216 @@ fn canon_custom(bytes: &[u8], le: bool, tags: &mut Vec<Tag>, numeric: bool) {
     for chunk in bytes.as_chunks::<4>().0 {
         values.push(read_signed(chunk, le));
     }
-    let mut index = 5usize;
-    while index + 1 < values.len() {
-        let id = values[index];
-        let value = values[index + 1];
-        if let Ok(id) = u16::try_from(id) {
-            let def = tables()
-                .defs_in_table("CanonCustom", "CanonCustom::Functions2")
-                .into_iter()
-                .find(|def| def.id.parse::<u16>() == Ok(id));
-            if let Some(def) = def {
-                let mut tag = Tag::new("MakerNotes", "CanonCustom", def.name, Value::Int(value));
-                if !numeric && let Some(print) = def.print_value(&tag.value.display()) {
-                    tag = tag.with_print(print.to_string());
-                }
-                tags.push(tag);
-            }
-        }
-        index += 3;
+    if values.len() < 2 {
+        return;
     }
+    let groups = values[1].max(0) as usize;
+    let mut cursor = 2usize;
+    for _ in 0..groups {
+        if cursor + 3 > values.len() {
+            break;
+        }
+        let rec_len = values[cursor + 1].max(8) as usize;
+        cursor += 3;
+        let rec_end = cursor + (rec_len - 8) / 4;
+        if rec_end > values.len() {
+            break;
+        }
+        let mut pos = cursor;
+        while pos + 2 <= rec_end {
+            let id = values[pos];
+            let count = values[pos + 1];
+            if count < 0 {
+                break;
+            }
+            let count = count as usize;
+            let Some(field) = values.get(pos + 2..pos + 2 + count) else {
+                break;
+            };
+            if let Ok(tag_id) = u16::try_from(id) {
+                let candidates: Vec<_> = tables()
+                    .defs_in_table("CanonCustom", "CanonCustom::Functions2")
+                    .into_iter()
+                    .filter(|def| def.id.parse::<u16>() == Ok(tag_id))
+                    .collect();
+                let raw = field
+                    .iter()
+                    .map(i64::to_string)
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let def = if tag_id == 0x0106 {
+                    // AEBShotCount has separate one-value and two-value
+                    // definitions; pick the one that maps this exact value.
+                    candidates
+                        .iter()
+                        .find(|def| def.print_value(&raw).is_some())
+                        .copied()
+                        .or_else(|| candidates.last().copied())
+                } else {
+                    // Later definitions describe the newer cameras (e.g. EOS R
+                    // 0x0101 / 0x0112); keep first-definition order for tables
+                    // that do not need a newer variant.
+                    candidates.last().copied()
+                };
+                if let Some(def) = def {
+                    let mut value = if count == 1 {
+                        Value::Int(field[0])
+                    } else {
+                        Value::Str(raw.clone())
+                    };
+                    let mut print = None;
+                    match def.name {
+                        "CustomControls" => {}
+                        "AELockMeterModeAfterFocus" => {
+                            if !numeric {
+                                print = Some(bitmask_label(
+                                    field[0],
+                                    &[
+                                        (0, "Evaluative"),
+                                        (1, "Partial"),
+                                        (2, "Spot"),
+                                        (3, "Center-weighted"),
+                                    ],
+                                ));
+                            }
+                        }
+                        "AEBShotCount" => {
+                            if !numeric && count > 1 {
+                                print = def
+                                    .print_value(&raw)
+                                    .map(str::to_string)
+                                    .or_else(|| Some(format!("Unknown ({raw})")));
+                            } else if !numeric {
+                                print = def.print_value(&raw).map(str::to_string);
+                            }
+                        }
+                        "ShutterSpeedRange" => {
+                            let converted = shutter_range(field);
+                            value = Value::Str(converted.0.clone());
+                            if !numeric {
+                                print = Some(converted.1);
+                            }
+                        }
+                        "ApertureRange" => {
+                            let converted = aperture_range(field);
+                            value = Value::Str(converted.0.clone());
+                            if !numeric {
+                                print = Some(converted.1);
+                            }
+                        }
+                        _ => {
+                            if !numeric {
+                                print = def.print_value(&raw).map(str::to_string);
+                            }
+                        }
+                    }
+                    let mut tag = Tag::new("MakerNotes", "CanonCustom", def.name, value);
+                    if let Some(print) = print {
+                        tag = tag.with_print(print);
+                    }
+                    tags.push(tag);
+                }
+            }
+            pos += 2 + count;
+        }
+        cursor = rec_end;
+    }
+}
+
+fn bitmask_label(value: i64, labels: &[(u32, &str)]) -> String {
+    let mut out = Vec::new();
+    for (bit, label) in labels {
+        if value & (1 << bit) != 0 {
+            out.push(*label);
+        }
+    }
+    if out.is_empty() {
+        value.to_string()
+    } else {
+        out.join(", ")
+    }
+}
+
+fn print_exposure_time(value: f64) -> String {
+    if value >= 1.0 {
+        format!("{value:.1}")
+    } else if value > 0.0 {
+        format!("1/{}", (1.0 / value).round() as i64)
+    } else {
+        "0".to_string()
+    }
+}
+
+fn format_sig2(value: f64) -> String {
+    if value >= 10.0 {
+        format!("{value:.0}")
+    } else if value >= 1.0 {
+        let text = format!("{value:.1}");
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    } else {
+        format_float(value)
+    }
+}
+
+fn shutter_range(field: &[i64]) -> (String, String) {
+    let factor = -1.0 / (1600.0 * std::f64::consts::LN_2);
+    let values: Vec<f64> = field
+        .iter()
+        .map(|raw| (*raw as f64 * factor).exp())
+        .collect();
+    let numeric = values
+        .iter()
+        .map(|value| value.to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let print = if values.len() == 4 {
+        format!(
+            "Manual: Hi {}; Lo {}; Auto: Hi {}; Lo {}",
+            print_exposure_time(values[0]),
+            print_exposure_time(values[1]),
+            print_exposure_time(values[2]),
+            print_exposure_time(values[3])
+        )
+    } else if values.len() == 3 {
+        format!(
+            "Hi {}; Lo {}",
+            print_exposure_time(values[1]),
+            print_exposure_time(values[2])
+        )
+    } else {
+        numeric.clone()
+    };
+    (numeric, print)
+}
+
+fn aperture_range(field: &[i64]) -> (String, String) {
+    let values: Vec<f64> = field
+        .iter()
+        .map(|raw| (*raw as f64 / 2400.0).exp())
+        .collect();
+    let numeric = values
+        .iter()
+        .map(|value| value.to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let print = if values.len() == 4 {
+        format!(
+            "Manual: Closed {}; Open {}; Auto: Closed {}; Open {}",
+            format_sig2(values[0]),
+            format_sig2(values[1]),
+            format_sig2(values[2]),
+            format_sig2(values[3])
+        )
+    } else if values.len() == 3 {
+        format!(
+            "Closed {}; Open {}",
+            format_sig2(values[1]),
+            format_sig2(values[2])
+        )
+    } else {
+        numeric.clone()
+    };
+    (numeric, print)
 }
 
 pub(crate) fn canon_fixups(tags: &mut Vec<Tag>, numeric: bool) {
@@ -1133,23 +1551,24 @@ pub(crate) fn canon_fixups(tags: &mut Vec<Tag>, numeric: bool) {
                 }
             }
             "ExposureTime" | "TargetExposureTime" => {
-                if let Some(raw) = tag.value.as_i64()
-                    && raw > 0
-                {
-                    let den = 2f64.powf(raw as f64 / 32.0).round() as i64;
-                    tag.print = Some(format!("1/{den}"));
+                if let Some(raw) = tag.value.as_i64() {
+                    let seconds = canon_ev(raw).exp2().recip();
+                    tag.value = Value::Float(seconds);
+                    tag.print = Some(format_exposure_time(seconds));
                 }
             }
             "ExposureCompensation" => {
                 if let Some(raw) = tag.value.as_i64() {
-                    let ev = raw as f64 / 32.0;
-                    tag.value = Value::Str(format!("{ev:+}"));
-                    tag.print = None;
+                    let ev = canon_ev(raw);
+                    tag.value = Value::Float(ev);
+                    tag.print = Some(format!("{ev:+}"));
                 }
             }
             "MeasuredEV" => {
                 if let Some(raw) = tag.value.as_i64() {
-                    tag.print = Some(format_float(raw as f64 / 32.0 + 5.0));
+                    let ev = raw as f64 / 32.0 + 5.0;
+                    tag.value = Value::Float(ev);
+                    tag.print = Some(format!("{:.2}", ev - 1e-9));
                 }
             }
             "MeasuredEV2" => {
@@ -1194,6 +1613,12 @@ pub(crate) fn canon_fixups(tags: &mut Vec<Tag>, numeric: bool) {
                     tag.print = Some("(none)".to_string());
                 }
             }
+            "AFPointsSelected" => {
+                if tag.value.display().split_whitespace().count() > 1 {
+                    tag.value = Value::Int(0);
+                    tag.print = None;
+                }
+            }
             "PictureStyleUserDef" | "PictureStylePC" => {
                 if let Value::Str(text) = &tag.value {
                     let mapped: Vec<&str> = text
@@ -1207,10 +1632,65 @@ pub(crate) fn canon_fixups(tags: &mut Vec<Tag>, numeric: bool) {
                     tag.value = Value::Str(mapped.join("; "));
                 }
             }
+            "AutoISO" => {
+                if let Some(raw) = tag.value.as_i64() {
+                    let iso = 2f64.powf(raw as f64 / 32.0) * 100.0;
+                    tag.value = Value::Int(iso.round() as i64);
+                }
+            }
+            "BaseISO" => {
+                if let Some(raw) = tag.value.as_i64() {
+                    let iso = 2f64.powf(raw as f64 / 32.0) * 100.0 / 32.0;
+                    tag.value = Value::Int(iso.round() as i64);
+                }
+            }
+            "Sharpness" if tag.value.as_i64() == Some(0x7fff) => {
+                tag.value = Value::Int(4);
+            }
+            "OpticalZoomCode" => {
+                if tag.value.as_i64() == Some(8) {
+                    tag.print = Some("n/a".to_string());
+                }
+            }
+            "SelectAFAreaSelectionMode" => {
+                if let Some(raw) = tag.value.as_i64() {
+                    let labels = [
+                        "Single-point AF",
+                        "Auto",
+                        "Zone AF",
+                        "AF Point Expansion (4 point)",
+                        "Spot AF",
+                        "AF Point Expansion (8 point)",
+                    ];
+                    let mut parts = Vec::new();
+                    for bit in 0..15 {
+                        if raw & (1 << bit) != 0 {
+                            parts.push(
+                                labels
+                                    .get(bit as usize)
+                                    .map(|label| (*label).to_string())
+                                    .unwrap_or_else(|| format!("[{bit}]")),
+                            );
+                        }
+                    }
+                    tag.print = Some(parts.join(", "));
+                }
+            }
+            "Sharpness" => {}
             "CanonModelID" => {
-                if tag.value.as_i64() == Some(0x8000_0413) {
-                    tag.value = Value::Str("EOS R6".to_string());
-                    tag.print = None;
+                if let Some(raw) = tag.value.as_i64() {
+                    let unsigned = raw.rem_euclid(1 << 32) as u32;
+                    let label = tables()
+                        .defs_in_table("Canon", "Canon::Main")
+                        .into_iter()
+                        .find(|def| def.name == "CanonModelID")
+                        .and_then(|def| def.print_value(&unsigned.to_string()));
+                    if numeric {
+                        tag.value = Value::Int(unsigned as i64);
+                    } else if let Some(label) = label {
+                        tag.value = Value::Str(label.to_string());
+                        tag.print = None;
+                    }
                 }
             }
             "FlashBits" => {
@@ -1218,9 +1698,20 @@ pub(crate) fn canon_fixups(tags: &mut Vec<Tag>, numeric: bool) {
                     tag.print = Some("E-TTL".to_string());
                 }
             }
+            "FocusDistanceUpper" | "FocusDistanceLower" => {
+                if let Some(raw) = tag.value.as_i64()
+                    && raw > 0
+                {
+                    if numeric {
+                        tag.value = Value::Float(raw as f64 / 100.0);
+                    } else {
+                        tag.value = Value::Str(format!("{:.2} m", raw as f64 / 100.0));
+                    }
+                }
+            }
             "USMLensElectronicMF" => {
                 if let Some(print) = &tag.print {
-                    tag.print = Some(print.replace("->", "→"));
+                    tag.print = Some(print.replace(" -Enabled", " -> Enabled"));
                 }
             }
             _ => {}
@@ -1250,7 +1741,44 @@ pub(crate) fn canon_fixups(tags: &mut Vec<Tag>, numeric: bool) {
         "FocalPlaneYSize",
         "FocalPlaneYUnknown",
     ];
+    // ShotInfo and FileInfo both carry FocusDistance* on some models; the
+    // ShotInfo copy may be zero while FileInfo has the real value.
+    for name in ["FocusDistanceUpper", "FocusDistanceLower"] {
+        let has_value = tags.iter().any(|tag| {
+            tag.group1 == "Canon"
+                && tag.name == name
+                && !matches!(tag.value.display().as_str(), "0" | "0.0" | "")
+        });
+        if has_value {
+            tags.retain(|tag| {
+                !(tag.group1 == "Canon"
+                    && tag.name == name
+                    && matches!(tag.value.display().as_str(), "0" | "0.0" | ""))
+            });
+        }
+    }
     tags.retain(|tag| !(tag.group1 == "Canon" && HIDDEN.contains(&tag.name)));
+}
+
+fn canon_ev(raw: i64) -> f64 {
+    let sign = if raw < 0 { -1.0 } else { 1.0 };
+    let mut value = raw.unsigned_abs();
+    let frac = value & 0x1f;
+    value -= frac;
+    let frac = match frac {
+        0x0c => 0x20 as f64 / 3.0,
+        0x14 => 0x40 as f64 / 3.0,
+        other => other as f64,
+    };
+    sign * (value as f64 + frac) / 32.0
+}
+
+fn format_exposure_time(seconds: f64) -> String {
+    if seconds > 0.0 && seconds < 1.0 {
+        format!("1/{}", (1.0 / seconds).round() as i64)
+    } else {
+        format_float(seconds)
+    }
 }
 
 fn thumbnail(payload: &[u8], tags: &mut Vec<Tag>) {
@@ -1681,10 +2209,27 @@ fn track(payload: &[u8], group: &'static str, data: &[u8], tags: &mut Vec<Tag>) 
                     push("SampleDuration", Value::Str(seconds(delta, scale)), None);
                 }
             }
-            if compressor.as_deref() == Some("CRAW")
-                && let Some(sample) = first_sample(stbl.payload, data)
-            {
-                push("JpgFromRaw", Value::Bytes(sample.to_vec()), None);
+            if compressor.as_deref() == Some("CRAW") {
+                if let Some(sample) = first_sample(stbl.payload, data) {
+                    if group == "Track1" {
+                        push("JpgFromRaw", Value::Bytes(sample.to_vec()), None);
+                    }
+                    if group == "Track1"
+                        && sample_size(stbl.payload).is_some_and(|size| sample.len() < size)
+                    {
+                        push(
+                            "Warning",
+                            Value::Str("Error reading JPEG data".to_string()),
+                            None,
+                        );
+                    }
+                } else if group == "Track1" {
+                    push(
+                        "Warning",
+                        Value::Str("Error reading JPEG data".to_string()),
+                        None,
+                    );
+                }
             }
         }
     }
@@ -1741,12 +2286,28 @@ fn first_sample<'a>(stbl: &[u8], data: &'a [u8]) -> Option<&'a [u8]> {
         Some(size) => size,
         None => return None,
     } as usize;
-    let co64 = child(stbl, b"co64")?;
-    let offset = co64.payload.get(8..16).map(be64)? as usize;
-    if size == 0 || size > 1024 * 1024 {
+    let offset = if let Some(co64) = child(stbl, b"co64") {
+        co64.payload.get(8..16).map(be64)? as usize
+    } else {
+        let stco = child(stbl, b"stco")?;
+        at32(stco.payload, 8)? as usize
+    };
+    if size == 0 || offset >= data.len() {
         return None;
     }
-    data.get(offset..offset.checked_add(size)?)
+    let end = offset.saturating_add(size).min(data.len());
+    data.get(offset..end)
+}
+
+fn sample_size(stbl: &[u8]) -> Option<usize> {
+    let stsz = child(stbl, b"stsz")?;
+    let size = at32(stsz.payload, 4)?;
+    let size = if size == 0 {
+        at32(stsz.payload, 12)?
+    } else {
+        size
+    };
+    usize::try_from(size).ok()
 }
 
 #[cfg(test)]

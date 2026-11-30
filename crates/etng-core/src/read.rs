@@ -544,26 +544,30 @@ pub(crate) fn push_aperture(tags: &mut Vec<Tag>) {
 }
 
 pub(crate) fn push_post_composites(tags: &mut Vec<Tag>) {
-    if let Some(exposure) = tags
+    if let Some(exposure_tag) = tags
         .iter()
-        .find(|tag| tag.name == "ExposureTime")
-        .map(|tag| {
-            (
-                tag.value.as_f64(),
-                tag.print.clone().unwrap_or_else(|| tag.value.display()),
-            )
-        })
-        && let Some(value) = exposure.0
+        .find(|tag| tag.group1 == "ExifIFD" && tag.name == "ExposureTime")
+        .or_else(|| tags.iter().find(|tag| tag.name == "ExposureTime"))
     {
-        tags.push(
-            Tag::new(
-                "Composite",
-                "Composite",
-                "ShutterSpeed",
-                Value::Float(value),
-            )
-            .with_print(exposure.1),
-        );
+        let value = exposure_tag
+            .value
+            .as_f64()
+            .or_else(|| parse_exposure(&exposure_tag.value.display()));
+        if let Some(value) = value {
+            let print = exposure_tag
+                .print
+                .clone()
+                .unwrap_or_else(|| format_exposure_time(value));
+            tags.push(
+                Tag::new(
+                    "Composite",
+                    "Composite",
+                    "ShutterSpeed",
+                    Value::Float(value),
+                )
+                .with_print(print),
+            );
+        }
     }
 
     push_generic_composites(tags);
@@ -617,29 +621,29 @@ pub(crate) fn push_post_composites(tags: &mut Vec<Tag>) {
     }
 
     if let Some(focal) = find_f64(tags, "FocalLength") {
-        let text = match find_f64(tags, "FocalLengthIn35mmFormat") {
-            Some(equivalent) => format!("{:.1} mm (35 mm equivalent: {:.1} mm)", focal, equivalent),
-            None => format!("{focal:.1} mm"),
+        let scale = calc_scale_35efl(tags, focal).unwrap_or(1.0);
+        let equivalent = focal * scale;
+        let text = if (scale - 1.0).abs() > 1e-9 {
+            format!("{focal:.1} mm (35 mm equivalent: {equivalent:.1} mm)")
+        } else {
+            format!("{focal:.1} mm")
         };
-        tags.push(Tag::new(
-            "Composite",
-            "Composite",
-            "FocalLength35efl",
-            Value::Str(text),
-        ));
+        tags.push(
+            Tag::new(
+                "Composite",
+                "Composite",
+                "FocalLength35efl",
+                Value::Float(equivalent),
+            )
+            .with_print(text),
+        );
     }
     if let Some(lens) = find_str(tags, "LensModel") {
-        let lens = if lens.starts_with("Canon ") {
-            lens
-        } else {
-            format!("Canon {lens}")
-        };
-        tags.push(Tag::new(
-            "Composite",
-            "Composite",
-            "LensID",
-            Value::Str(lens),
-        ));
+        let lens = normalize_lens_id(&lens);
+        let machine = find_f64(tags, "LensType")
+            .map(|value| Value::Int(value as i64))
+            .unwrap_or_else(|| Value::Str(lens.clone()));
+        tags.push(Tag::new("Composite", "Composite", "LensID", machine).with_print(lens));
     }
 
     if let (Some(date), Some(time)) = (
@@ -691,7 +695,7 @@ fn push_optical_composites(tags: &mut Vec<Tag>) {
             )
             .with_print(format!("{scale:.1}")),
         );
-        let coc = 43.266615 / (scale * 1440.0);
+        let coc = 43.2666153056 / (scale * 1440.0);
         tags.push(
             Tag::new(
                 "Composite",
@@ -727,8 +731,15 @@ fn push_optical_composites(tags: &mut Vec<Tag>) {
         }
     }
     if let Some(altitude) = find_f64(tags, "GPSAltitude") {
-        let reference =
-            find_str(tags, "GPSAltitudeRef").unwrap_or_else(|| "Above Sea Level".to_string());
+        let reference = tags
+            .iter()
+            .find(|tag| tag.group1 == "GPS" && tag.name == "GPSAltitudeRef")
+            .or_else(|| tags.iter().find(|tag| tag.name == "GPSAltitudeRef"))
+            .and_then(|tag| match &tag.value {
+                Value::Str(text) => Some(text.clone()),
+                _ => tag.print.clone(),
+            })
+            .unwrap_or_else(|| "Above Sea Level".to_string());
         let truncated = (altitude * 10.0).trunc() / 10.0;
         let altitude_print = if truncated == 0.0 {
             format!("0 m {reference}")
@@ -759,7 +770,7 @@ fn calc_scale_35efl(tags: &[Tag], focal: f64) -> Option<f64> {
     if let Some(diagonal) = find_f64(tags, "FocalPlaneDiagonal")
         && diagonal > 0.0
     {
-        return Some(43.266615 / diagonal);
+        return Some(43.2666153056 / diagonal);
     }
     if let Some(sensor) = find_str(tags, "SensorSize") {
         let values: Vec<f64> = sensor
@@ -767,7 +778,7 @@ fn calc_scale_35efl(tags: &[Tag], focal: f64) -> Option<f64> {
             .filter_map(|value| value.parse().ok())
             .collect();
         if values.len() >= 2 && values[0] > 0.0 && values[1] > 0.0 {
-            return Some(43.266615 / values[0].hypot(values[1]));
+            return Some(43.2666153056 / values[0].hypot(values[1]));
         }
     }
     let xres = find_f64(tags, "FocalPlaneXResolution").filter(|value| *value > 0.0)?;
@@ -791,7 +802,7 @@ fn calc_scale_35efl(tags: &[Tag], focal: f64) -> Option<f64> {
         .filter(|value| *value > 0.0)?;
     let diagonal = (width * units / xres).hypot(height * units / yres);
     if (1.0..100.0).contains(&diagonal) {
-        Some(43.266615 / diagonal)
+        Some(43.2666153056 / diagonal)
     } else {
         None
     }
@@ -814,10 +825,17 @@ fn push_subsec_composites(tags: &mut Vec<Tag>) {
         ("SubSecModifyDate", "ModifyDate", "SubSecTime", "OffsetTime"),
     ];
     for (name, date_name, subsec_name, offset_name) in pairs {
-        let Some(date) = find_str(tags, date_name) else {
+        let date = if date_name == "ModifyDate" {
+            find_group_str(tags, "IFD0", date_name).or_else(|| find_str(tags, date_name))
+        } else {
+            find_str(tags, date_name)
+        };
+        let Some(date) = date else {
             continue;
         };
-        let Some(subsec) = find_str(tags, subsec_name) else {
+        let subsec =
+            find_group_str(tags, "ExifIFD", subsec_name).or_else(|| find_str(tags, subsec_name));
+        let Some(subsec) = subsec else {
             continue;
         };
         let subsec = subsec
@@ -829,7 +847,9 @@ fn push_subsec_composites(tags: &mut Vec<Tag>) {
             continue;
         }
         let mut value = format!("{date}.{subsec}");
-        if let Some(offset) = find_str(tags, offset_name)
+        let offset =
+            find_group_str(tags, "ExifIFD", offset_name).or_else(|| find_str(tags, offset_name));
+        if let Some(offset) = offset
             && !date.contains(['+', '-', 'Z'])
         {
             value.push_str(&offset);
@@ -876,6 +896,50 @@ fn find_f64(tags: &[Tag], name: &str) -> Option<f64> {
         .find(|tag| tag.group1 == "ExifIFD" && tag.name == name)
         .or_else(|| tags.iter().find(|tag| tag.name == name))
         .and_then(|tag| tag.value.as_f64())
+}
+
+fn find_group_str(tags: &[Tag], group: &str, name: &str) -> Option<String> {
+    tags.iter()
+        .find(|tag| tag.group1 == group && tag.name == name)
+        .and_then(|tag| match &tag.value {
+            Value::Str(text) => Some(text.clone()),
+            _ => None,
+        })
+}
+
+fn parse_exposure(text: &str) -> Option<f64> {
+    if let Some((num, den)) = text.split_once('/') {
+        let num: f64 = num.trim().parse().ok()?;
+        let den: f64 = den.trim().parse().ok()?;
+        if den != 0.0 {
+            return Some(num / den);
+        }
+    }
+    text.trim().parse().ok()
+}
+
+fn format_exposure_time(value: f64) -> String {
+    if value > 0.0 && value < 1.0 {
+        format!("1/{}", (1.0 / value).round() as i64)
+    } else {
+        crate::formatting::format_float(value)
+    }
+}
+
+fn normalize_lens_id(text: &str) -> String {
+    let lens = if text.starts_with("Canon ") {
+        text.to_string()
+    } else {
+        format!("Canon {text}")
+    };
+    for prefix in ["EF-S", "EF", "RF-S", "RF"] {
+        if let Some(rest) = lens.strip_prefix(&format!("Canon {prefix}"))
+            && rest.starts_with(|ch: char| ch.is_ascii_digit())
+        {
+            return format!("Canon {prefix} {rest}");
+        }
+    }
+    lens
 }
 
 fn find_str(tags: &[Tag], name: &str) -> Option<String> {

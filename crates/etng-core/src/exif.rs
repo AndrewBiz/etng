@@ -222,6 +222,13 @@ pub(crate) fn special_print(name: &str, value: &Value) -> Option<String> {
             format!("{fnumber:.1}")
         }),
         "FNumber" => value.as_f64().map(|fnumber| format!("{fnumber:.1}")),
+        "ExposureCompensation" => value.as_f64().map(|ev| {
+            if ev == 0.0 {
+                "0".to_string()
+            } else {
+                format!("{ev:+}")
+            }
+        }),
         "ExposureTime" => value.as_f64().map(|seconds| {
             if seconds > 0.0 && seconds < 1.0 {
                 format!("1/{}", (1.0 / seconds).round() as i64)
@@ -311,13 +318,25 @@ fn lens_info_print(value: &Value) -> Option<String> {
     if numbers.len() != 4 {
         return None;
     }
-    Some(format!(
-        "{}-{}mm f/{}-{}",
-        crate::formatting::format_float(numbers[0]),
-        crate::formatting::format_float(numbers[1]),
-        crate::formatting::format_float(numbers[2]),
-        crate::formatting::format_float(numbers[3])
-    ))
+    let focal = if (numbers[0] - numbers[1]).abs() < 1e-9 {
+        format!("{}mm", crate::formatting::format_float(numbers[0]))
+    } else {
+        format!(
+            "{}-{}mm",
+            crate::formatting::format_float(numbers[0]),
+            crate::formatting::format_float(numbers[1])
+        )
+    };
+    let aperture = if (numbers[2] - numbers[3]).abs() < 1e-9 {
+        format!("f/{}", crate::formatting::format_float(numbers[2]))
+    } else {
+        format!(
+            "f/{}-{}",
+            crate::formatting::format_float(numbers[2]),
+            crate::formatting::format_float(numbers[3])
+        )
+    };
+    Some(format!("{focal} {aperture}"))
 }
 
 /// Format a coordinate with its hemisphere reference (used by composites).
