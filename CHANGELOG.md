@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.0 — 2026-11-30
+
+### Добавлено
+
+- MP4: GPS из `moov/udta/©xyz` (Samsung/Android), отдельные GPS-теги и
+  `Composite:GPSPosition`.
+
 ## 0.35.1 — 2026-11-30
 
 ### Исправлено
