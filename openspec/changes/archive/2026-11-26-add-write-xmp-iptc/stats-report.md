@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-26-add-write-xmp-iptc`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-26T18:33:20+03:00 → 2026-11-26T18:34:08+03:00
+- Window: 2026-11-26T18:33:36+03:00 → 2026-11-26T18:34:08+03:00
 - Source: `agent.log`
 - Git at start: `2197aeb`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 5 020**  
-uncached input: 3 123 · cache read: 474 368 · cache write: 0 · output: 1 897
+**Cost tokens: 2 849**  
+uncached input: 2 357 · cache read: 317 312 · cache write: 0 · output: 492
 
-- Raw processed tokens (включая cache read): 479 388
+- Raw processed tokens (включая cache read): 320 161
 - Reasoning tokens (входит в output): 0
-- API calls: 3
+- API calls: 2
 - Cache share of prompt: 99.3%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 3 123 · cache read: 474 368 · cache write: 0 · output: 1 897
 
 ## By task
 
-- `main (agent.log)`: 479 388 raw tokens, 3 calls
+- `main (agent.log)`: 320 161 raw tokens, 2 calls
 
 ## Artifacts
 

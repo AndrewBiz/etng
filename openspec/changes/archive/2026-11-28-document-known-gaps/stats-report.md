@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-28-document-known-gaps`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-28T08:49:50+03:00 → 2026-11-28T08:50:09+03:00
+- Window: 2026-11-28T08:49:58+03:00 → 2026-11-28T08:50:09+03:00
 - Source: `agent.log`
 - Git at start: `67f06bf`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 3 612**  
-uncached input: 2 173 · cache read: 1 133 184 · cache write: 0 · output: 1 439
+**Cost tokens: 2 378**  
+uncached input: 1 873 · cache read: 850 816 · cache write: 0 · output: 505
 
-- Raw processed tokens (включая cache read): 1 136 796
+- Raw processed tokens (включая cache read): 853 194
 - Reasoning tokens (входит в output): 0
-- API calls: 4
+- API calls: 3
 - Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 2 173 · cache read: 1 133 184 · cache write: 0 · output: 1 43
 
 ## By task
 
-- `main (agent.log)`: 1 136 796 raw tokens, 4 calls
+- `main (agent.log)`: 853 194 raw tokens, 3 calls
 
 ## Artifacts
 

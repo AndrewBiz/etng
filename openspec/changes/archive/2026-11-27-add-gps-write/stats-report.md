@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-27-add-gps-write`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-27T08:35:09+03:00 → 2026-11-27T08:45:36+03:00
+- Window: 2026-11-27T08:45:06+03:00 → 2026-11-27T08:45:36+03:00
 - Source: `agent.log`
 - Git at start: `e481a78`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 81 918**  
-uncached input: 50 073 · cache read: 19 905 024 · cache write: 0 · output: 31 845
+**Cost tokens: 6 624**  
+uncached input: 5 098 · cache read: 2 768 512 · cache write: 0 · output: 1 526
 
-- Raw processed tokens (включая cache read): 19 986 942
+- Raw processed tokens (включая cache read): 2 775 136
 - Reasoning tokens (входит в output): 0
-- API calls: 53
-- Cache share of prompt: 99.7%
+- API calls: 7
+- Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 50 073 · cache read: 19 905 024 · cache write: 0 · output: 31
 
 ## By task
 
-- `main (agent.log)`: 19 986 942 raw tokens, 53 calls
+- `main (agent.log)`: 2 775 136 raw tokens, 7 calls
 
 ## Artifacts
 

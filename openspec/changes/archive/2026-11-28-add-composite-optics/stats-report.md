@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-28-add-composite-optics`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-28T00:22:02+03:00 → 2026-11-28T00:22:48+03:00
+- Window: 2026-11-28T00:22:11+03:00 → 2026-11-28T00:22:48+03:00
 - Source: `agent.log`
 - Git at start: `c8331f4`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 8 366**  
-uncached input: 5 626 · cache read: 1 460 224 · cache write: 0 · output: 2 740
+**Cost tokens: 6 305**  
+uncached input: 4 720 · cache read: 1 219 712 · cache write: 0 · output: 1 585
 
-- Raw processed tokens (включая cache read): 1 468 590
+- Raw processed tokens (включая cache read): 1 226 017
 - Reasoning tokens (входит в output): 0
-- API calls: 6
+- API calls: 5
 - Cache share of prompt: 99.6%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 5 626 · cache read: 1 460 224 · cache write: 0 · output: 2 74
 
 ## By task
 
-- `main (agent.log)`: 1 468 590 raw tokens, 6 calls
+- `main (agent.log)`: 1 226 017 raw tokens, 5 calls
 
 ## Artifacts
 

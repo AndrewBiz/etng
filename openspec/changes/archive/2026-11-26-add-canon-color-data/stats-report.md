@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-26-add-canon-color-data`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-25T22:57:12+03:00 → 2026-11-26T09:02:16+03:00
+- Window: 2026-11-26T09:01:00+03:00 → 2026-11-26T09:02:16+03:00
 - Source: `agent.log`
 - Git at start: `5257339`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 574 357**  
-uncached input: 477 480 · cache read: 39 666 816 · cache write: 0 · output: 96 877
+**Cost tokens: 6 913**  
+uncached input: 5 010 · cache read: 1 034 624 · cache write: 0 · output: 1 903
 
-- Raw processed tokens (включая cache read): 40 241 173
+- Raw processed tokens (включая cache read): 1 041 537
 - Reasoning tokens (входит в output): 0
-- API calls: 156
-- Cache share of prompt: 98.8%
+- API calls: 6
+- Cache share of prompt: 99.5%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 477 480 · cache read: 39 666 816 · cache write: 0 · output: 9
 
 ## By task
 
-- `main (agent.log)`: 40 241 173 raw tokens, 156 calls
+- `main (agent.log)`: 1 041 537 raw tokens, 6 calls
 
 ## Artifacts
 

@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-28-fix-coded-charset`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-28T22:47:14+03:00 → 2026-11-28T22:49:18+03:00
+- Window: 2026-11-28T22:47:31+03:00 → 2026-11-28T22:49:18+03:00
 - Source: `agent.log`
 - Git at start: `d2d5cf0`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 12 411**  
-uncached input: 9 244 · cache read: 4 338 432 · cache write: 0 · output: 3 167
+**Cost tokens: 7 738**  
+uncached input: 6 306 · cache read: 3 382 016 · cache write: 0 · output: 1 432
 
-- Raw processed tokens (включая cache read): 4 350 843
+- Raw processed tokens (включая cache read): 3 389 754
 - Reasoning tokens (входит в output): 0
-- API calls: 9
+- API calls: 7
 - Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 9 244 · cache read: 4 338 432 · cache write: 0 · output: 3 16
 
 ## By task
 
-- `main (agent.log)`: 4 350 843 raw tokens, 9 calls
+- `main (agent.log)`: 3 389 754 raw tokens, 7 calls
 
 ## Artifacts
 

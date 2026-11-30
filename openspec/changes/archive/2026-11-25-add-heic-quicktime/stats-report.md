@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-25-add-heic-quicktime`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-25T23:07:50+03:00 → 2026-11-25T23:09:27+03:00
+- Window: 2026-11-25T23:08:07+03:00 → 2026-11-25T23:09:27+03:00
 - Source: `agent.log`
 - Git at start: `380cded`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 9 786**  
-uncached input: 5 644 · cache read: 2 897 152 · cache write: 0 · output: 4 142
+**Cost tokens: 7 203**  
+uncached input: 5 040 · cache read: 2 417 024 · cache write: 0 · output: 2 163
 
-- Raw processed tokens (включая cache read): 2 906 938
+- Raw processed tokens (включая cache read): 2 424 227
 - Reasoning tokens (входит в output): 0
-- API calls: 6
+- API calls: 5
 - Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 5 644 · cache read: 2 897 152 · cache write: 0 · output: 4 14
 
 ## By task
 
-- `main (agent.log)`: 2 906 938 raw tokens, 6 calls
+- `main (agent.log)`: 2 424 227 raw tokens, 5 calls
 
 ## Artifacts
 

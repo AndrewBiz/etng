@@ -3,19 +3,19 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-27-fix-sony-preview-offset`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-27T21:57:30+03:00 → 2026-11-27T21:58:09+03:00
+- Window: 2026-11-27T21:57:40+03:00 → 2026-11-27T21:58:09+03:00
 - Source: `agent.log`
 - Git at start: `6843d11`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 3 612**  
-uncached input: 2 112 · cache read: 1 367 040 · cache write: 0 · output: 1 500
+**Cost tokens: 2 335**  
+uncached input: 1 848 · cache read: 912 000 · cache write: 0 · output: 487
 
-- Raw processed tokens (включая cache read): 1 370 652
+- Raw processed tokens (включая cache read): 914 335
 - Reasoning tokens (входит в output): 0
-- API calls: 3
+- API calls: 2
 - Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
@@ -24,7 +24,7 @@ uncached input: 2 112 · cache read: 1 367 040 · cache write: 0 · output: 1 50
 
 ## By task
 
-- `main (agent.log)`: 1 370 652 raw tokens, 3 calls
+- `main (agent.log)`: 914 335 raw tokens, 2 calls
 
 ## Artifacts
 

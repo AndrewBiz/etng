@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-27-add-collections-write`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-27T08:35:09+03:00 → 2026-11-27T11:43:17+03:00
+- Window: 2026-11-27T11:42:46+03:00 → 2026-11-27T11:43:17+03:00
 - Source: `agent.log`
 - Git at start: `2f0c3fe`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 1 403 599**  
-uncached input: 1 344 572 · cache read: 41 586 688 · cache write: 0 · output: 59 027
+**Cost tokens: 2 397**  
+uncached input: 1 899 · cache read: 867 072 · cache write: 0 · output: 498
 
-- Raw processed tokens (включая cache read): 42 990 287
+- Raw processed tokens (включая cache read): 869 469
 - Reasoning tokens (входит в output): 0
-- API calls: 108
-- Cache share of prompt: 96.9%
+- API calls: 2
+- Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 1 344 572 · cache read: 41 586 688 · cache write: 0 · output:
 
 ## By task
 
-- `main (agent.log)`: 42 990 287 raw tokens, 108 calls
+- `main (agent.log)`: 869 469 raw tokens, 2 calls
 
 ## Artifacts
 

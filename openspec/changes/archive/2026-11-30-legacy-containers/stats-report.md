@@ -3,20 +3,20 @@
 - Repo: `/home/anb/work/etng`
 - Change: `openspec/changes/archive/2026-11-30-legacy-containers`
 - Session: `20261125_105224_c23fff5d`
-- Window: 2026-11-30T00:45:13+03:00 → 2026-11-30T01:06:31+03:00
+- Window: 2026-11-30T01:03:57+03:00 → 2026-11-30T01:06:31+03:00
 - Source: `agent.log`
 - Git at start: `ac22eda`
 - Model: `deepseek-v4.1-flash` / `opencode-go`
 
 ## Tokens
 
-**Cost tokens: 40 882**  
-uncached input: 28 888 · cache read: 9 942 528 · cache write: 0 · output: 11 994
+**Cost tokens: 17 311**  
+uncached input: 11 646 · cache read: 4 877 184 · cache write: 0 · output: 5 665
 
-- Raw processed tokens (включая cache read): 9 983 410
+- Raw processed tokens (включая cache read): 4 894 495
 - Reasoning tokens (входит в output): 0
-- API calls: 27
-- Cache share of prompt: 99.7%
+- API calls: 13
+- Cache share of prompt: 99.8%
 
 `raw = input + cache_read + cache_write + output`; `cost = input + cache_write + output` (без cache read). Это сумма per-call `agent.log` за окно change, не оценка по diff-у.
 
@@ -24,7 +24,7 @@ uncached input: 28 888 · cache read: 9 942 528 · cache write: 0 · output: 11 
 
 ## By task
 
-- `main (agent.log)`: 9 983 410 raw tokens, 27 calls
+- `main (agent.log)`: 4 894 495 raw tokens, 13 calls
 
 ## Artifacts
 
