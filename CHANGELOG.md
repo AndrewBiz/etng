@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.37.0 — 2026-12-01
+
+### Добавлено
+
+- CR3: полный разбор `CanonCustom::Functions2` (группы, диапазоны выдержки и
+  диафрагмы, `AEBShotCount`, `CustomControls`, битовые значения).
+- CR3: `FocusDistanceUpper/Lower` из `Canon::FileInfo`; нативные
+  `Composite:DOF`, `Lens`, `Lens35efl`, `LensID`, `DriveMode`, `ShootingMode`,
+  `FocalLength35efl`, flash-производные, `Rotation` и `AvgBitrate`.
+- CR3: `JpgFromRaw` для доступного фрагмента и предупреждения
+  `Track1:Warning`, `Track4:Warning`, `ExifTool:Warning` для усечённого `mdat`.
+- Canon-конверсии: `CanonEv` для выдержки, `AutoISO`, `BaseISO`, `MeasuredEV`,
+  `CanonModelID`, `OpticalZoomCode`, `Sharpness`, `SelectAFAreaSelectionMode`.
+
+### Изменено
+
+- CR3 в режиме `auto` читается полностью нативно и больше не обогащается
+  через системный exiftool. Fallback остаётся для `--fallback=always` и
+  ошибок чтения.
+
+### Исправлено
+
+- `ExifIFD:LensInfo` форматируется как `100mm f/0`, без лишнего диапазона.
+- `ExposureCompensation` выводится со знаком (`+1`) в печатном режиме.
+
 ## 0.36.0 — 2026-11-30
 
 ### Добавлено

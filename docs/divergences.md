@@ -1,6 +1,6 @@
 # Documented divergences and conscious limitations
 
-Status: **v0.36.0**, 2026-11-30.
+Status: **v0.37.0**, 2026-12-01.
 
 `cargo xtask compare` reports **0 divergences** outside the groups and keys
 listed here. The entries below are deliberate scope decisions and known
